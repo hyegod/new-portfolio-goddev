@@ -546,7 +546,7 @@ export function GitHubWorksPanel({ embedded = false }: { embedded?: boolean }) {
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   whileHover={{ y: -4 }}
-                  className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-black/12 bg-white/85 p-4 shadow-[0_12px_30px_-16px_rgba(13,14,18,0.1)] transition-all hover:border-[#0038FF]/40 hover:bg-white hover:shadow-[0_20px_40px_-16px_rgba(0,56,255,0.16)] sm:p-5"
+                  className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-black/12 bg-white/85 p-4 shadow-[0_12px_30px_-16px_rgba(13,14,18,0.1)] transition-[border-color,background-color,box-shadow] duration-250 hover:border-[#0038FF]/40 hover:bg-white hover:shadow-[0_20px_40px_-16px_rgba(0,56,255,0.16)] sm:p-5"
                 >
                   <div>
                     {/* Top Metadata Strip */}

@@ -514,14 +514,36 @@ export function createRoamingRenderer({
     return screenOut;
   }
 
+  // Cached viewport rect & innerHeight (updated ONLY on init & resize — eliminates ~480 forced reflows/sec!)
+  const cachedRect = { left: 0, top: 0, width: 0, height: 0 };
+  let cachedInnerHeight =
+    typeof window !== "undefined" ? window.innerHeight || 900 : 900;
+
+  function refreshCachedRect(): DOMRect {
+    const r = canvas.getBoundingClientRect();
+    cachedRect.left = r.left;
+    cachedRect.top = r.top;
+    cachedRect.width = r.width;
+    cachedRect.height = r.height;
+    cachedInnerHeight = window.innerHeight || r.height || 900;
+    return r;
+  }
+
+  function getCachedRect(): DOMRect {
+    if (cachedRect.width <= 0 || cachedRect.height <= 0) {
+      return refreshCachedRect();
+    }
+    return cachedRect as DOMRect;
+  }
+
   /**
    * Bottom NDC Y of the actually visible window inside the static 100lvh canvas.
    * Keeps waypoints, bottom edge spawns, and off-screen checks aligned even when a browser address bar is expanded.
    */
   function getVisibleBottomNdcY(): number {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedRect();
     if (rect.height <= 0) return -1.0;
-    const visH = Math.min(rect.height, window.innerHeight || rect.height);
+    const visH = Math.min(rect.height, cachedInnerHeight || rect.height);
     return clamp(1.0 - (visH / rect.height) * 2.0, -1.0, -0.35);
   }
 
@@ -548,7 +570,7 @@ export function createRoamingRenderer({
     clampX = 0.84,
     clampY = 0.82
   ): [number, number] | null {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const ndcX = clamp(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -577,7 +599,7 @@ export function createRoamingRenderer({
     const worldSpanZ = Math.abs(botMid[1] - topMid[1]);
     const cssH = Math.max(
       1,
-      canvas.getBoundingClientRect().height || window.innerHeight || 900
+      getCachedRect().height || cachedInnerHeight || 900
     );
     if (worldSpanZ > 1.0) {
       worldZPerPixel = worldSpanZ / cssH;
@@ -590,7 +612,7 @@ export function createRoamingRenderer({
     clientY: number,
     radiusPx: number
   ): number {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedRect();
     if (rect.width <= 0 || rect.height <= 0) return -1;
     let best = -1;
     let bestDist = radiusPx;
@@ -787,7 +809,7 @@ export function createRoamingRenderer({
       robot.arrived = true;
     }
 
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedRect();
     const [sx, sy] = projectWorldToCss(
       robot.position[0],
       0.06,
@@ -854,7 +876,7 @@ export function createRoamingRenderer({
   }
 
   function closestEdgeForClient(clientX: number, clientY: number): 0 | 1 | 2 | 3 {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedRect();
     const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     const ny = 1 - ((clientY - rect.top) / Math.max(1, rect.height)) * 2;
     const dLeft = nx + 1;
@@ -1310,7 +1332,7 @@ export function createRoamingRenderer({
   }
 
   function updateHoverAndTelemetry(): void {
-    const rect = canvas.getBoundingClientRect();
+    const rect = getCachedRect();
     const validRect = rect.width > 0 && rect.height > 0;
     const isCarrying = Boolean(pendingGrab?.dragging);
 
@@ -1364,7 +1386,7 @@ export function createRoamingRenderer({
         );
         item.centerX = cx;
         item.centerY = cy;
-        const visH = Math.min(rect.height, window.innerHeight || rect.height);
+        const visH = Math.min(rect.height, cachedInnerHeight || rect.height);
         item.labelX = clamp(lx, 96, Math.max(96, rect.width - 96));
         item.labelY = clamp(ly - 14, 78, Math.max(78, visH - 44));
       }
@@ -1392,7 +1414,7 @@ export function createRoamingRenderer({
   };
 
   function updateCamera(preserveScreenPositions = false): void {
-    const rect = canvas.getBoundingClientRect();
+    const rect = refreshCachedRect();
     const cssW = rect.width;
     const cssH = rect.height;
 
@@ -1580,6 +1602,9 @@ export function createRoamingRenderer({
   };
 
   const onVisibilityChange = () => reconcileLoop();
+  const onWindowResize = () => {
+    cachedInnerHeight = window.innerHeight || cachedRect.height || 900;
+  };
 
   function dispose(): void {
     if (disposed) return;
@@ -1589,6 +1614,7 @@ export function createRoamingRenderer({
     setBotCursorFlags(false, false);
     unsubscribeResize?.();
     if (typeof window !== "undefined") {
+      window.removeEventListener("resize", onWindowResize);
       window.removeEventListener("pointerdown", onWindowPointerDown);
       window.removeEventListener("pointermove", onWindowPointerMove);
       window.removeEventListener("pointerup", onWindowPointerUp);
@@ -1682,6 +1708,7 @@ export function createRoamingRenderer({
       updateCamera(true);
     });
 
+    window.addEventListener("resize", onWindowResize, { passive: true });
     window.addEventListener("pointerdown", onWindowPointerDown, {
       passive: true,
     });

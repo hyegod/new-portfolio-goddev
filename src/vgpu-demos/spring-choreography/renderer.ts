@@ -36,7 +36,7 @@ import {
   type SpringTable,
   type StaggerEase,
 } from "./choreography";
-import { detectPerformanceProfile } from "@/lib/devicePerf";
+import { detectPerformanceProfile, yieldToMain } from "@/lib/devicePerf";
 import {
   DEFAULT_COUNT,
   DEFAULT_LOOK,
@@ -123,7 +123,7 @@ export function createRenderer({
   let cvTarget: Element | undefined;
   let unsubscribeResize: (() => void) | undefined;
   let ticking = false;
-  let isVisible = true;
+  let isVisible = false;
   let cvSkipped = false;
   let started = false;
 
@@ -239,8 +239,16 @@ export function createRenderer({
     });
   };
 
+  let cachedCanvasRect: { left: number; top: number; width: number; height: number } | null = null;
+  const invalidateCanvasRect = () => {
+    cachedCanvasRect = null;
+  };
   const toNdc = (event: PointerEvent): [number, number] => {
-    const rect = canvas.getBoundingClientRect();
+    if (!cachedCanvasRect) {
+      const r = canvas.getBoundingClientRect();
+      cachedCanvasRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+    const rect = cachedCanvasRect;
     return [
       ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1,
       1 - ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 2,
@@ -447,6 +455,8 @@ export function createRenderer({
       },
       () => {
         if (typeof window !== "undefined") {
+          window.removeEventListener("scroll", invalidateCanvasRect);
+          window.removeEventListener("resize", invalidateCanvasRect);
           window.removeEventListener("pointerup", onPointerUp);
           window.removeEventListener("pointercancel", onPointerUp);
         }
@@ -480,12 +490,18 @@ export function createRenderer({
     }
     gpu = nextGpu;
     output = surface(gpu, canvas, { dpr: [1, MAX_DPR] });
+    await yieldToMain();
+    if (disposed) return;
+
     motion =
       typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
         : undefined;
     settings.calm = motion?.matches ?? false;
     pipeline = createPipeline(gpu, { count: settings.count });
+    await yieldToMain();
+    if (disposed) return;
+
     rebake();
     applyLook();
     await pipeline.prewarm(output);
@@ -493,6 +509,9 @@ export function createRenderer({
 
     const chain = pipeline;
     unsubscribeResize = output.onResize(({ width, height, dpr }) => {
+      if (Math.abs(width - size[0]) <= 1 && Math.abs(height - size[1]) <= 1) {
+        return;
+      }
       size = [width, height];
       pointerRadius = Math.min(
         Math.max((Math.min(width, height) / dpr) * 0.17, 56),
@@ -501,9 +520,11 @@ export function createRenderer({
       chain.resize([width, height], dpr);
     });
     motion?.addEventListener("change", onMotionPreference);
-    container?.addEventListener("pointermove", onPointerMove);
+    container?.addEventListener("pointermove", onPointerMove, { passive: true });
     container?.addEventListener("pointerdown", onPointerDown);
     container?.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("scroll", invalidateCanvasRect, { passive: true });
+    window.addEventListener("resize", invalidateCanvasRect, { passive: true });
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
 
@@ -520,9 +541,11 @@ export function createRenderer({
           isVisible = entries[entries.length - 1]?.isIntersecting ?? isVisible;
           reconcileLoop();
         },
-        { threshold: 0 }
+        { rootMargin: "120px 0px", threshold: 0 }
       );
       intersection.observe(canvas);
+    } else {
+      isVisible = true;
     }
 
     controls = animate(timelineSequence(playhead), { repeat: Infinity });

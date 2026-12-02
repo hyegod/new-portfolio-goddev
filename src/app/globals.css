@@ -344,8 +344,13 @@ input[type="range"].gather-slider {
   }
 }
 
-/* Promote only actively scrubbed Hero spray parallax onto a dedicated GPU layer */
-.hero-spray-parallax {
+/* Promote actively scroll-scrubbed kinetic parallax layers onto dedicated GPU compositor layers */
+.hero-spray-parallax,
+.hero-ghost-odd,
+.hero-ghost-even,
+.slogan-word-left,
+.slogan-word-right,
+.slogan-glass-float {
   will-change: transform;
 }
 

@@ -59,47 +59,42 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
 
     window.addEventListener("portfolio:instant-scroll", onInstantScroll);
 
-    // 2. Defer GSAP + ScrollTrigger (and desktop-only Lenis) behind initial paint so hydration & TBT stay lean
+    // 2. Start Lenis smooth scroll immediately & independently on desktop (distinctive silky glide, zero wait on GSAP)
+    const isTouchOnly = window.matchMedia(
+      "(hover: none) and (pointer: coarse)"
+    ).matches;
+
+    if (!prefersReduced && !isTouchOnly) {
+      import("lenis")
+        .then((lenisMod) => {
+          if (disposed) return;
+          const Lenis = lenisMod.default;
+          lenisInstance = new Lenis({
+            lerp: 0.065,
+            smoothWheel: true,
+            wheelMultiplier: 0.95,
+            touchMultiplier: 1.2,
+            autoResize: true,
+            autoRaf: true,
+          });
+          lenisInstance.on("scroll", () => {
+            scrollTriggerRef?.update();
+          });
+        })
+        .catch(() => {});
+    }
+
+    // 3. Defer GSAP + ScrollTrigger behind initial paint so hydration & TBT stay lean
     const cancelDeferredBoot = scheduleBackgroundTask(() => {
       if (disposed) return;
 
-      const isTouchOnly = window.matchMedia(
-        "(hover: none) and (pointer: coarse)"
-      ).matches;
-
-      const loadGsap = Promise.all([
-        import("gsap"),
-        import("gsap/ScrollTrigger"),
-      ]);
-      const loadLenis =
-        !prefersReduced && !isTouchOnly ? import("lenis") : Promise.resolve(null);
-
-      Promise.all([loadGsap, loadLenis])
-        .then(([[gsapMod, stMod], lenisMod]) => {
+      Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
+        .then(([gsapMod, stMod]) => {
           if (disposed) return;
           const gsap = gsapMod.default;
           const ScrollTrigger = stMod.ScrollTrigger;
           gsap.registerPlugin(ScrollTrigger);
           scrollTriggerRef = ScrollTrigger;
-
-          let rafCallback: ((time: number) => void) | null = null;
-
-          if (lenisMod) {
-            const Lenis = lenisMod.default;
-            lenisInstance = new Lenis({
-              lerp: 0.085,
-              smoothWheel: true,
-              wheelMultiplier: 1,
-              touchMultiplier: 1.3,
-              autoResize: true,
-            });
-            lenisInstance.on("scroll", ScrollTrigger.update);
-            rafCallback = (time: number) => {
-              lenisInstance?.raf(time * 1000);
-            };
-            gsap.ticker.add(rafCallback);
-            gsap.ticker.lagSmoothing(0);
-          }
 
           // 3. GPU-Composited ScrollTrigger Parallax & Section Reveals (strictly opt-in under no-preference)
           const mm = gsap.matchMedia();
@@ -335,11 +330,6 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
             window.clearTimeout(resizeTimer);
             ro.disconnect();
             mm.revert();
-            if (rafCallback) {
-              gsap.ticker.remove(rafCallback);
-            }
-            lenisInstance?.destroy();
-            lenisInstance = null;
             scrollTriggerRef = null;
           };
         })
@@ -352,6 +342,8 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
       removeScrollFallback?.();
       window.removeEventListener("portfolio:instant-scroll", onInstantScroll);
       cleanupMotionEngine?.();
+      lenisInstance?.destroy();
+      lenisInstance = null;
     };
   }, []);
 

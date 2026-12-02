@@ -449,7 +449,7 @@ export function GallerySection({
                   whileTap={{ scale: 0.992 }}
                   transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   aria-label={`Inspect photo: ${photo.title} — ${photo.location}`}
-                  className="group relative flex h-full w-full min-w-0 overflow-hidden rounded-2xl border border-black/14 bg-[#0D0E12] text-left shadow-[0_14px_34px_-18px_rgba(13,14,18,0.28)] transition-all duration-300 hover:border-[#0038FF]/60 hover:shadow-[0_24px_48px_-16px_rgba(0,56,255,0.26)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF]"
+                  className="group relative flex h-full w-full min-w-0 overflow-hidden rounded-2xl border border-black/14 bg-[#0D0E12] text-left shadow-[0_14px_34px_-18px_rgba(13,14,18,0.28)] transition-[border-color,box-shadow] duration-300 hover:border-[#0038FF]/60 hover:shadow-[0_24px_48px_-16px_rgba(0,56,255,0.26)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0038FF]"
                 >
                   {/* Full-Bleed Photograph or Atmospheric Frame Study */}
                   <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.045]">

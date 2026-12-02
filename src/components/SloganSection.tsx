@@ -3,23 +3,25 @@
 import { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
-import { useInViewport } from "@/lib/devicePerf";
+import { useNearViewport } from "@/lib/devicePerf";
 import { LazySpringChoreographyShowcase } from "./VgpuShowcases";
 
 export function SloganSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const showSpring = useInViewport(sectionRef, "120px 0px");
+  // Pre-warm ~950px ahead of arrival so 262K shader compile & buffer setup finish off-screen;
+  // internal IntersectionObserver keeps GPU loop paused at 0% until visible (zero arrival/re-entry stutter).
+  const shouldMountSpring = useNearViewport(sectionRef, "950px 0px");
 
   return (
     <section
       id="slogan"
       ref={sectionRef}
-      className="deferred-slogan relative overflow-hidden border-b border-black/25 bg-[#06070C] px-3 py-20 text-white min-[380px]:px-4 sm:px-8 sm:py-28 lg:px-12 lg:py-32"
+      className="relative overflow-hidden border-b border-black/25 bg-[#06070C] px-3 py-20 text-white min-[380px]:px-4 sm:px-8 sm:py-28 lg:px-12 lg:py-32"
       aria-labelledby="slogan-heading"
     >
-      {/* Live 500K GPU Particle Spring Choreography Backdrop (auto-mounts near viewport + WebGL2 fallback) */}
+      {/* Live 262K GPU Particle Spring Choreography Backdrop (pre-warmed ahead of arrival + auto-pauses off-screen) */}
       <div className="absolute inset-0 z-0">
-        {showSpring && <LazySpringChoreographyShowcase showControls />}
+        {shouldMountSpring && <LazySpringChoreographyShowcase showControls />}
       </div>
 
       {/* Subtle Edge Contrast Vignette so Typography & Card Stay Crisp Without Blocking Pointer Interaction */}

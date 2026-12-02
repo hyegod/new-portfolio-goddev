@@ -51,27 +51,50 @@ export function Navbar() {
 
     const sectionIds = ["home", "about", "skill", "github", "contact"];
     let rafId = 0;
+    let resizeTimer = 0;
+    let activeId = "";
+    let cachedDocHeight = 0;
+    let cachedOffsets: Array<{ id: string; top: number }> = [];
+
+    const measureOffsets = () => {
+      const scrollY = window.scrollY;
+      cachedDocHeight = document.documentElement.scrollHeight;
+      const next: Array<{ id: string; top: number }> = [];
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        next.push({ id, top: el.getBoundingClientRect().top + scrollY });
+      }
+      cachedOffsets = next;
+    };
 
     const computeActive = () => {
       rafId = 0;
+      const scrollY = window.scrollY;
       const nearBottom =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 48;
-      if (nearBottom && document.getElementById("contact")) {
-        setActiveSection("contact");
+        cachedDocHeight > 0 &&
+        scrollY + window.innerHeight >= cachedDocHeight - 48;
+      if (nearBottom && cachedOffsets.some((s) => s.id === "contact")) {
+        if (activeId !== "contact") {
+          activeId = "contact";
+          setActiveSection("contact");
+        }
         return;
       }
 
       const focalY = Math.min(260, Math.max(120, window.innerHeight * 0.32));
+      const probeY = scrollY + focalY;
       let current = "";
-      for (const id of sectionIds) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top <= focalY) {
-          current = id === "home" ? "" : id;
+      for (let i = 0; i < cachedOffsets.length; i++) {
+        const sec = cachedOffsets[i]!;
+        if (sec.top <= probeY) {
+          current = sec.id === "home" ? "" : sec.id;
         }
       }
-      setActiveSection(current);
+      if (current !== activeId) {
+        activeId = current;
+        setActiveSection(current);
+      }
     };
 
     const scheduleCompute = () => {
@@ -80,25 +103,41 @@ export function Navbar() {
       }
     };
 
+    const scheduleMeasure = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        measureOffsets();
+        scheduleCompute();
+      }, 140);
+    };
+
     const onInstantJump = (e: Event) => {
       const hash = (e as CustomEvent<{ hash?: string }>).detail?.hash;
       if (hash) {
         const id = hash.replace(/^#/, "");
         if (sectionIds.includes(id)) {
-          setActiveSection(id === "home" || id === "top" ? "" : id);
+          const next = id === "home" || id === "top" ? "" : id;
+          activeId = next;
+          setActiveSection(next);
         }
       }
+      measureOffsets();
       scheduleCompute();
     };
 
+    measureOffsets();
     computeActive();
+    const ro = new ResizeObserver(scheduleMeasure);
+    ro.observe(document.body);
     window.addEventListener("scroll", scheduleCompute, { passive: true });
-    window.addEventListener("resize", scheduleCompute, { passive: true });
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
     window.addEventListener("portfolio:instant-scroll", onInstantJump);
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(resizeTimer);
+      ro.disconnect();
       window.removeEventListener("scroll", scheduleCompute);
-      window.removeEventListener("resize", scheduleCompute);
+      window.removeEventListener("resize", scheduleMeasure);
       window.removeEventListener("portfolio:instant-scroll", onInstantJump);
     };
   }, [isHome, pathname]);
@@ -126,8 +165,8 @@ export function Navbar() {
         className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 min-[380px]:px-4 min-[380px]:pt-3 sm:px-8 lg:px-12"
       >
         <div
-          className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 rounded-xl px-3 transition-all duration-300 min-[380px]:gap-3 min-[380px]:px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4 ${
-            scrolled ? "glass-vellum-strong py-2 sm:py-2.5" : "glass-vellum py-2.5 sm:py-3"
+          className={`mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 rounded-xl px-3 py-2.5 transition-[background-color,box-shadow,border-color] duration-300 min-[380px]:gap-3 min-[380px]:px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4 ${
+            scrolled ? "glass-vellum-strong" : "glass-vellum"
           }`}
         >
           {/* Left: Minimalist Personal Mark */}

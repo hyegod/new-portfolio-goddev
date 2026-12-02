@@ -7,7 +7,6 @@ import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { PORTFOLIO_PROFILE } from "@/data/portfolio";
 import {
   scheduleBackgroundTask,
-  useInViewport,
   usePerformanceProfile,
 } from "@/lib/devicePerf";
 import type { PointCloudData } from "@/lib/pointCloudGenerator";
@@ -28,8 +27,8 @@ export function HeroSection() {
   const [pulseCount, setPulseCount] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
+  const heroRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const tapResetRef = useRef<number>(0);
-  const isHeroInView = useInViewport(sectionRef, "160px 0px");
 
   // Zero-rerender spring parallax planes (back ghost text / mid cobalt spray / front GO HARD)
   const rawX = useMotionValue(0);
@@ -54,8 +53,15 @@ export function HeroSection() {
     setReducedMotion(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
     mq.addEventListener("change", onChange);
+    const invalidateRect = () => {
+      heroRectRef.current = null;
+    };
+    window.addEventListener("resize", invalidateRect, { passive: true });
+    window.addEventListener("scroll", invalidateRect, { passive: true });
     return () => {
       mq.removeEventListener("change", onChange);
+      window.removeEventListener("resize", invalidateRect);
+      window.removeEventListener("scroll", invalidateRect);
       window.clearTimeout(tapResetRef.current);
     };
   }, []);
@@ -83,9 +89,19 @@ export function HeroSection() {
     };
   }, [perf]);
 
+  const getHeroRect = () => {
+    if (heroRectRef.current) return heroRectRef.current;
+    const el = sectionRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    heroRectRef.current = { left: r.left, top: r.top, width: r.width, height: r.height };
+    return heroRectRef.current;
+  };
+
   const handleHeroPointerMove = (e: PointerEvent<HTMLElement>) => {
-    if (reducedMotion || !sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
+    if (reducedMotion) return;
+    const rect = getHeroRect();
+    if (!rect) return;
     const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
     rawX.set(Math.max(-1, Math.min(1, nx)));
@@ -104,8 +120,9 @@ export function HeroSection() {
     // Trigger 3D bridge particle scatter -> re-gather wave + subtle foreground recoil
     setPulseCount((c) => c + 1);
 
-    if (!reducedMotion && sectionRef.current) {
-      const rect = sectionRef.current.getBoundingClientRect();
+    if (!reducedMotion) {
+      const rect = getHeroRect();
+      if (!rect) return;
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
       rawX.set(Math.max(-1, Math.min(1, nx)));
@@ -135,13 +152,13 @@ export function HeroSection() {
       {/* Architectural Concrete Crack Accents */}
       <ConcreteCracks className="pointer-events-none absolute top-12 left-0 z-[1] h-[260px] w-[220px] opacity-80 sm:h-[360px] sm:w-[300px]" />
 
-      {/* 3D Cable-Stayed Bridge Point-Cloud over Concrete Surface (unmounts off-screen) */}
+      {/* 3D Cable-Stayed Bridge Point-Cloud over Concrete Surface (pauses at 0% GPU off-screen, no WebGL rebuild stutter) */}
       <div
         className={`pointer-events-none absolute inset-0 z-[1] mix-blend-multiply transition-opacity duration-700 ${
           heroCloud ? "opacity-55" : "opacity-0"
         }`}
       >
-        {heroCloud && perf && isHeroInView && (
+        {heroCloud && perf && (
           <LazyGatherPointCloud
             cloud={heroCloud}
             pointCount={perf.heroPoints}

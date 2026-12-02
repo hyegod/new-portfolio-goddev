@@ -480,8 +480,19 @@ export function GatherPointCloud({
     const pointerTarget = new Vector2(99, 99);
     const pointerSmooth = new Vector2(99, 99);
 
+    let cachedContainerRect: { left: number; top: number; width: number; height: number } | null = null;
+    const getContainerRect = () => {
+      if (cachedContainerRect) return cachedContainerRect;
+      const r = container.getBoundingClientRect();
+      cachedContainerRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      return cachedContainerRect;
+    };
+    const invalidateContainerRect = () => {
+      cachedContainerRect = null;
+    };
+
     const updateNormalizedPointer = (clientX: number, clientY: number) => {
-      const rect = container.getBoundingClientRect();
+      const rect = getContainerRect();
       const nx = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ny = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
       pointerTarget.set(nx, ny);
@@ -671,12 +682,13 @@ export function GatherPointCloud({
 
     const onWindowPointerMove = (e: PointerEvent) => {
       if (!configRef.current.ambientInteractive || configRef.current.interactive) return;
-      const rect = container.getBoundingClientRect();
+      if (!engineRef.current.isVisible) return;
+      const rect = getContainerRect();
       if (
         e.clientX < rect.left ||
-        e.clientX > rect.right ||
+        e.clientX > rect.left + rect.width ||
         e.clientY < rect.top ||
-        e.clientY > rect.bottom
+        e.clientY > rect.top + rect.height
       ) {
         if (e.pointerType === "mouse") {
           pointerTarget.set(99, 99);
@@ -705,12 +717,13 @@ export function GatherPointCloud({
 
     const onWindowPointerDown = (e: PointerEvent) => {
       if (!configRef.current.ambientInteractive || configRef.current.interactive) return;
-      const rect = container.getBoundingClientRect();
+      if (!engineRef.current.isVisible) return;
+      const rect = getContainerRect();
       if (
         e.clientX < rect.left ||
-        e.clientX > rect.right ||
+        e.clientX > rect.left + rect.width ||
         e.clientY < rect.top ||
-        e.clientY > rect.bottom
+        e.clientY > rect.top + rect.height
       ) {
         return;
       }
@@ -739,6 +752,7 @@ export function GatherPointCloud({
     glCanvas.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("pointermove", onWindowPointerMove, { passive: true });
     window.addEventListener("pointerdown", onWindowPointerDown, { passive: true });
+    window.addEventListener("scroll", invalidateContainerRect, { passive: true });
 
     // Sizing with ResizeObserver
     let width = 1;
@@ -746,7 +760,8 @@ export function GatherPointCloud({
     const hudCtx = hudCanvas.getContext("2d");
 
     const resize = () => {
-      const rect = container.getBoundingClientRect();
+      cachedContainerRect = null;
+      const rect = getContainerRect();
       width = Math.max(1, Math.floor(rect.width));
       height = Math.max(1, Math.floor(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, configRef.current.maxDpr);
@@ -1236,6 +1251,7 @@ export function GatherPointCloud({
       glCanvas.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointermove", onWindowPointerMove);
       window.removeEventListener("pointerdown", onWindowPointerDown);
+      window.removeEventListener("scroll", invalidateContainerRect);
       geometry.dispose();
       material.dispose();
       renderer.dispose();

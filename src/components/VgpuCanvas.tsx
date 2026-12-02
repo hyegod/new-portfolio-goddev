@@ -214,8 +214,21 @@ export function VgpuCanvas({
       lastDragY: 0,
     };
 
+    let cachedRect: { left: number; top: number; width: number; height: number } | null = null;
+    const getCanvasRect = () => {
+      if (cachedRect) return cachedRect;
+      const r = canvas.getBoundingClientRect();
+      cachedRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      return cachedRect;
+    };
+    const invalidateRect = () => {
+      cachedRect = null;
+    };
+    window.addEventListener("scroll", invalidateRect, { passive: true });
+    window.addEventListener("resize", invalidateRect, { passive: true });
+
     const updatePointerFromClient = (clientX: number, clientY: number) => {
-      const rect = canvas.getBoundingClientRect();
+      const rect = getCanvasRect();
       if (rect.width <= 0 || rect.height <= 0) return;
       const nx = (clientX - rect.left) / rect.width;
       const ny = (clientY - rect.top) / rect.height;
@@ -268,10 +281,10 @@ export function VgpuCanvas({
 
     const onAmbientWindowMove = (e: PointerEvent) => {
       if (!isVisible) return;
-      const rect = container.getBoundingClientRect();
+      const rect = getCanvasRect();
       if (
         e.clientY >= rect.top - 120 &&
-        e.clientY <= rect.bottom + 120 &&
+        e.clientY <= rect.top + rect.height + 120 &&
         rect.width > 0 &&
         rect.height > 0
       ) {
@@ -650,6 +663,8 @@ export function VgpuCanvas({
     return () => {
       cancelled = true;
       io.disconnect();
+      window.removeEventListener("scroll", invalidateRect);
+      window.removeEventListener("resize", invalidateRect);
       cvTarget.removeEventListener("contentvisibilityautostatechange", onCvChange);
       if (ambient) {
         window.removeEventListener("pointermove", onAmbientWindowMove);
