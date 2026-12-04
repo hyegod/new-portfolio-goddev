@@ -1385,12 +1385,12 @@ export function WorksLabSection({
           {visiblePlates.map((plate, idx) => (
             <motion.div
               key={plate.id}
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 32 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
-                duration: 1.2,
-                delay: Math.min(idx * 0.1, 0.48),
-                ease: [0.16, 1, 0.3, 1],
+                duration: 2.0,
+                delay: Math.min(idx * 0.16, 0.72),
+                ease: [0.22, 1, 0.36, 1],
               }}
               className="flex min-w-0"
             >

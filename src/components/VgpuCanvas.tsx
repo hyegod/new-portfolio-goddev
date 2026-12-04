@@ -696,7 +696,7 @@ export function VgpuCanvas({
       <canvas
         key={engineMode}
         ref={canvasRef}
-        className={`block h-full w-full transition-opacity duration-[1200ms] ease-out ${
+        className={`block h-full w-full transition-opacity duration-[2000ms] ease-out ${
           isLive ? "opacity-100" : "opacity-0"
         } ${
           ambient

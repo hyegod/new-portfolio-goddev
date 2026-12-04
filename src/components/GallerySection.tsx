@@ -421,7 +421,7 @@ export function GallerySection({
                 key={photo.id}
                 initial={
                   standalone
-                    ? { opacity: 0, y: 14 }
+                    ? { opacity: 0, y: 26 }
                     : false
                 }
                 animate={
@@ -432,9 +432,9 @@ export function GallerySection({
                 transition={
                   standalone
                     ? {
-                        duration: 1.15,
-                        delay: Math.min(idx * 0.1, 0.5),
-                        ease: [0.16, 1, 0.3, 1],
+                        duration: 1.95,
+                        delay: Math.min(idx * 0.16, 0.8),
+                        ease: [0.22, 1, 0.36, 1],
                       }
                     : undefined
                 }

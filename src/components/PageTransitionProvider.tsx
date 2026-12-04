@@ -19,10 +19,10 @@ const LazyEngineeringCursor = dynamic(
 
 type TransitionPhase = "idle" | "exiting" | "entering";
 
-const EXIT_DURATION_MS = 280;
-const SETTLE_HOLD_MS = 24;
-const ENTER_DURATION_MS = 760;
-const SAFETY_TIMEOUT_MS = 2200;
+const EXIT_DURATION_MS = 360;
+const SETTLE_HOLD_MS = 28;
+const ENTER_DURATION_MS = 1200;
+const SAFETY_TIMEOUT_MS = 2800;
 
 function snapScrollInstant(top: number, hash?: string) {
   window.dispatchEvent(

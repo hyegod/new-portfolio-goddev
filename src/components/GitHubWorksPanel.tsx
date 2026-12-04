@@ -537,13 +537,13 @@ export function GitHubWorksPanel({ embedded = false }: { embedded?: boolean }) {
               return (
                 <motion.div
                   key={repo.id}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 34 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.12 }}
+                  viewport={{ once: true, amount: 0.1 }}
                   transition={{
-                    duration: 1.2,
-                    delay: Math.min(idx * 0.14, 0.56),
-                    ease: [0.16, 1, 0.3, 1],
+                    duration: 2.0,
+                    delay: Math.min(idx * 0.22, 0.88),
+                    ease: [0.22, 1, 0.36, 1],
                   }}
                   whileHover={{ y: -4 }}
                   className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-black/12 bg-white/85 p-4 shadow-[0_12px_30px_-16px_rgba(13,14,18,0.1)] transition-[border-color,background-color,box-shadow] duration-250 hover:border-[#0038FF]/40 hover:bg-white hover:shadow-[0_20px_40px_-16px_rgba(0,56,255,0.16)] sm:p-5"

@@ -154,7 +154,7 @@ export function HeroSection() {
 
       {/* 3D Cable-Stayed Bridge Point-Cloud over Concrete Surface (direct alpha compositing, pauses at 0% GPU off-screen) */}
       <div
-        className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-[1400ms] ease-out ${
+        className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-[2200ms] ease-out ${
           heroCloud ? "opacity-62" : "opacity-0"
         }`}
       >

@@ -71,7 +71,7 @@ export function OptimizedBlackHoleShowcase({
     >
       <canvas
         ref={canvasRef}
-        className={`block h-full w-full transition-opacity duration-[1400ms] ease-out ${
+        className={`block h-full w-full transition-opacity duration-[2200ms] ease-out ${
           ambient ? "pointer-events-none" : "touch-none"
         } ${status === "webgpu" ? "opacity-100" : "opacity-0"}`}
       />

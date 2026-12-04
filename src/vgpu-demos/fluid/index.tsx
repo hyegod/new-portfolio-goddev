@@ -77,7 +77,7 @@ export function InteractiveFluidShowcase({
             ? undefined
             : "Interactive Navier-Stokes fluid solver. Move or drag pointer to stir."
         }
-        className={`block h-full w-full transition-opacity duration-[1200ms] ease-out ${
+        className={`block h-full w-full transition-opacity duration-[2000ms] ease-out ${
           ambient
             ? "pointer-events-none"
             : "cursor-crosshair touch-none"

@@ -192,39 +192,49 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
                 });
               }
 
-              // GPU-composited heading groups (slow editorial fade-in, pure transform + opacity)
+              // GPU-composited heading groups (slow cinematic glide + optical motion blur on text entrance)
               gsap.utils.toArray<HTMLElement>("[data-anim='mask-group']").forEach((group) => {
                 const lines = group.querySelectorAll<HTMLElement>(".mask-line");
                 if (lines.length === 0) return;
-                gsap.from(lines, {
-                  y: 28,
-                  opacity: 0,
-                  duration: 1.35,
-                  stagger: 0.22,
-                  ease: "power2.out",
-                  clearProps: "transform,opacity",
-                  scrollTrigger: {
-                    trigger: group,
-                    start: "top 92%",
-                    once: true,
+                gsap.fromTo(
+                  lines,
+                  {
+                    y: 42,
+                    opacity: 0,
+                    filter: "blur(12px)",
+                    willChange: "transform, opacity, filter",
                   },
-                });
+                  {
+                    y: 0,
+                    opacity: 1,
+                    filter: "blur(0px)",
+                    duration: 2.3,
+                    stagger: 0.34,
+                    ease: "power2.out",
+                    clearProps: "y,opacity,filter,willChange",
+                    scrollTrigger: {
+                      trigger: group,
+                      start: "top 94%",
+                      once: true,
+                    },
+                  }
+                );
               });
 
               // Cobalt spray signature wipe-draw
               gsap.utils.toArray<HTMLElement>(".anim-spray-draw").forEach((el) => {
                 gsap.fromTo(
                   el,
-                  { clipPath: "inset(0 100% 0 0)", opacity: 0.2 },
+                  { clipPath: "inset(0 100% 0 0)", opacity: 0.15 },
                   {
                     clipPath: "inset(0 0% 0 0)",
                     opacity: 1,
-                    duration: 1.75,
+                    duration: 2.6,
                     ease: "power2.out",
                     clearProps: "clipPath,opacity",
                     scrollTrigger: {
                       trigger: el,
-                      start: "top 90%",
+                      start: "top 92%",
                       once: true,
                     },
                   }
@@ -284,70 +294,109 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
                 const items = group.querySelectorAll<HTMLElement>(".stagger-item");
                 if (items.length === 0) return;
                 gsap.from(items, {
-                  y: 28,
+                  y: 38,
                   opacity: 0,
-                  duration: 1.3,
-                  stagger: 0.18,
+                  duration: 2.15,
+                  stagger: 0.28,
                   ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: group,
-                    start: "top 92%",
+                    start: "top 94%",
                     once: true,
                   },
                 });
               });
 
-              // Experience ledger rows
+              // Experience ledger rows (slow text entrance with subtle optical motion blur)
               gsap.utils.toArray<HTMLElement>("[data-anim='slide-group']").forEach((group) => {
                 const rows = group.querySelectorAll<HTMLElement>(".slide-row");
                 if (rows.length === 0) return;
-                gsap.from(rows, {
-                  y: 24,
-                  opacity: 0,
-                  duration: 1.25,
-                  stagger: 0.18,
-                  ease: "power2.out",
-                  clearProps: "transform,opacity",
-                  scrollTrigger: {
-                    trigger: group,
-                    start: "top 92%",
-                    once: true,
+                gsap.fromTo(
+                  rows,
+                  {
+                    y: 32,
+                    opacity: 0,
+                    filter: "blur(8px)",
+                    willChange: "transform, opacity, filter",
                   },
-                });
+                  {
+                    y: 0,
+                    opacity: 1,
+                    filter: "blur(0px)",
+                    duration: 2.1,
+                    stagger: 0.28,
+                    ease: "power2.out",
+                    clearProps: "transform,opacity,filter,willChange",
+                    scrollTrigger: {
+                      trigger: group,
+                      start: "top 94%",
+                      once: true,
+                    },
+                  }
+                );
               });
 
               // Composited reveal for 3D stages
               gsap.utils.toArray<HTMLElement>(".anim-stage-reveal").forEach((stage) => {
                 gsap.from(stage, {
-                  y: 30,
+                  y: 40,
                   scale: 0.985,
                   opacity: 0,
-                  duration: 1.45,
+                  duration: 2.3,
                   ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: stage,
-                    start: "top 92%",
+                    start: "top 94%",
                     once: true,
                   },
                 });
               });
 
-              // Individual reveal blocks
+              // Individual reveal blocks (optical motion blur on text elements; pure fade+rise on glass cards)
               gsap.utils.toArray<HTMLElement>(".reveal-up").forEach((el) => {
-                gsap.from(el, {
-                  y: 26,
-                  opacity: 0,
-                  duration: 1.3,
-                  ease: "power2.out",
-                  clearProps: "transform,opacity",
-                  scrollTrigger: {
-                    trigger: el,
-                    start: "top 92%",
-                    once: true,
-                  },
-                });
+                const isGlassCard =
+                  el.classList.contains("glass-vellum") ||
+                  el.classList.contains("glass-obsidian");
+
+                if (isGlassCard) {
+                  gsap.from(el, {
+                    y: 36,
+                    opacity: 0,
+                    duration: 2.2,
+                    ease: "power2.out",
+                    clearProps: "transform,opacity",
+                    scrollTrigger: {
+                      trigger: el,
+                      start: "top 94%",
+                      once: true,
+                    },
+                  });
+                } else {
+                  gsap.fromTo(
+                    el,
+                    {
+                      y: 36,
+                      opacity: 0,
+                      filter: "blur(8px)",
+                      willChange: "transform, opacity, filter",
+                    },
+                    {
+                      y: 0,
+                      opacity: 1,
+                      filter: "blur(0px)",
+                      duration: 2.2,
+                      ease: "power2.out",
+                      clearProps: "transform,opacity,filter,willChange",
+                      scrollTrigger: {
+                        trigger: el,
+                        start: "top 94%",
+                        once: true,
+                      },
+                    }
+                  );
+                }
               });
             }, rootRef);
           }
