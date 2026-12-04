@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { scheduleBackgroundTask } from "@/lib/devicePerf";
+import { emitMasterFrame, setMasterTickerActive } from "@/lib/gpuCoordinator";
 import { LazyRoamingBotsOverlay } from "./VgpuShowcases";
 
 export function PortfolioExperience({ children }: { children: ReactNode }) {
@@ -59,16 +60,20 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
       }
     };
 
-    // Unify Lenis + GSAP ScrollTrigger onto a single VSync master ticker (eliminates dual-rAF micro-jitter)
+    // Unify Lenis + GSAP ScrollTrigger + scroll-anchored Roaming Bots onto one VSync master ticker
     const bindUnifiedLenisTicker = () => {
       if (disposed || !lenisInstance || !gsapTickerRef || removeUnifiedTicker) return;
       stopStandaloneLenisRaf();
       const activeTicker = gsapTickerRef;
       const onMasterTick = (timeSeconds: number) => {
         lenisInstance?.raf(timeSeconds * 1000);
+        // Immediately notify scroll-anchored WebGPU overlays AFTER Lenis commits window.scrollY
+        // so DOM scroll & bot canvas composite in 100% phase lockstep on the same VSync frame.
+        emitMasterFrame(performance.now());
       };
       activeTicker.lagSmoothing(0);
       activeTicker.add(onMasterTick);
+      setMasterTickerActive(true);
       removeUnifiedTicker = () => {
         activeTicker.remove(onMasterTick);
         removeUnifiedTicker = undefined;
@@ -114,12 +119,14 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
           if (gsapTickerRef) {
             bindUnifiedLenisTicker();
           } else {
+            setMasterTickerActive(true);
             const tickLenis = (now: number) => {
               if (disposed || !lenisInstance || removeUnifiedTicker) {
                 standaloneLenisRaf = 0;
                 return;
               }
               lenisInstance.raf(now);
+              emitMasterFrame(now);
               standaloneLenisRaf = window.requestAnimationFrame(tickLenis);
             };
             standaloneLenisRaf = window.requestAnimationFrame(tickLenis);
@@ -387,6 +394,7 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
       cancelDeferredBoot();
       stopStandaloneLenisRaf();
       removeUnifiedTicker?.();
+      setMasterTickerActive(false);
       gsapTickerRef = null;
       removeScrollFallback?.();
       window.removeEventListener("portfolio:instant-scroll", onInstantScroll);

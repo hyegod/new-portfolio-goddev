@@ -43,6 +43,57 @@ export function onHeavyStageChange(
   };
 }
 
+let masterTickerActive = false;
+const masterTickerListeners = new Set<(active: boolean) => void>();
+const masterFrameListeners = new Set<(nowMs: number) => void>();
+
+/**
+ * Announces whether the master VSync ticker (Lenis + GSAP) is actively driving frames.
+ * Allows scroll-anchored WebGPU overlays (like Roaming Bots) to execute synchronously
+ * immediately AFTER `lenis.raf()` on the exact same VSync frame — zero 1-frame scroll jitter.
+ */
+export function setMasterTickerActive(active: boolean): void {
+  if (masterTickerActive === active) return;
+  masterTickerActive = active;
+  masterTickerListeners.forEach((cb) => {
+    try {
+      cb(active);
+    } catch {
+      // Ignore subscriber error
+    }
+  });
+}
+
+export function isMasterTickerActive(): boolean {
+  return masterTickerActive;
+}
+
+export function onMasterTickerChange(
+  listener: (active: boolean) => void
+): () => void {
+  masterTickerListeners.add(listener);
+  return () => {
+    masterTickerListeners.delete(listener);
+  };
+}
+
+export function emitMasterFrame(nowMs: number): void {
+  masterFrameListeners.forEach((cb) => {
+    try {
+      cb(nowMs);
+    } catch {
+      // Ignore subscriber error
+    }
+  });
+}
+
+export function onMasterFrame(listener: (nowMs: number) => void): () => void {
+  masterFrameListeners.add(listener);
+  return () => {
+    masterFrameListeners.delete(listener);
+  };
+}
+
 export type AdaptiveQualityLevel = "high" | "medium" | "low";
 
 export interface AdaptiveQualityMonitorOptions {

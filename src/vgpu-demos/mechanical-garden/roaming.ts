@@ -8,8 +8,9 @@
 import { clamp, type Vec3 } from "math";
 import { mulberry32, type Mulberry32 } from "math/random";
 import {
-  hasActiveHeavyStage,
-  onHeavyStageChange,
+  isMasterTickerActive,
+  onMasterFrame,
+  onMasterTickerChange,
 } from "@/lib/gpuCoordinator";
 import {
   draw,
@@ -105,8 +106,8 @@ export interface RoamingRendererOptions {
   readonly onTrick?: (event: BotTrickTrigger) => void;
 }
 
-const FIXED_DT = 1 / 60;
-const MAX_CATCH_UP = 3;
+const DEFAULT_DT = 1 / 60;
+const MAX_STEP_DT = 0.024;
 const MIN_SEPARATION = 1.35;
 /** Telephoto 3/4 isometric lens: uniform robot scale top-to-bottom + 1:1 lockstep with page scroll. */
 const ROAM_LENS: Lens = { fov: 17, near: 0.2, far: 120 };
@@ -1088,7 +1089,8 @@ export function createRoamingRenderer({
     }
   };
 
-  function stepSimulation(): void {
+  function stepSimulation(stepDt: number): void {
+    const dtScale60 = Math.min(1.5, stepDt * 60);
     push.fill(0);
     for (let a = 0; a < botCount; a++) {
       if (airborne[a]) continue;
@@ -1102,7 +1104,7 @@ export function createRoamingRenderer({
         if (d < MIN_SEPARATION) {
           const nx = d > 1e-4 ? dx / d : 1;
           const nz = d > 1e-4 ? dz / d : 0;
-          const shift = (MIN_SEPARATION - d) * 0.45;
+          const shift = (MIN_SEPARATION - d) * 0.45 * dtScale60;
           push[a * 2] -= nx * shift;
           push[a * 2 + 1] -= nz * shift;
           push[b * 2] += nx * shift;
@@ -1117,20 +1119,22 @@ export function createRoamingRenderer({
 
       // --- Airborne state: lifted in mid-air OR falling under gravity ---
       if (air) {
-        air.kickTime += FIXED_DT;
+        air.kickTime += stepDt;
 
         if (air.mode === "carried") {
-          const follow = 1 - Math.exp(-FIXED_DT * 18);
+          const follow = 1 - Math.exp(-stepDt * 18);
           const dx = (air.targetX - air.x) * follow;
           const dz = (air.targetZ - air.z) * follow;
-          air.vx = air.vx * 0.7 + (dx / FIXED_DT) * 0.3;
-          air.vz = air.vz * 0.7 + (dz / FIXED_DT) * 0.3;
+          const velBlend = 1 - Math.exp(-stepDt * 21);
+          const invDt = 1 / Math.max(0.002, stepDt);
+          air.vx += (dx * invDt - air.vx) * velBlend;
+          air.vz += (dz * invDt - air.vz) * velBlend;
           air.x += dx;
           air.z += dz;
 
           const hoverBob = Math.sin(air.kickTime * 6.4) * 0.045;
           const targetY = LIFT_HEIGHT + hoverBob;
-          air.y += (targetY - air.y) * (1 - Math.exp(-FIXED_DT * 14));
+          air.y += (targetY - air.y) * (1 - Math.exp(-stepDt * 14));
 
           // Pendulum inertia tilt in the robot's heading frame
           const c = Math.cos(air.heading);
@@ -1141,9 +1145,10 @@ export function createRoamingRenderer({
             clamp(-localRightVel * 0.085, -0.34, 0.34) +
             Math.sin(air.kickTime * 10.5) * 0.045;
           const desiredFwd = clamp(-localFwdVel * 0.085, -0.28, 0.28) + 0.13;
-          air.tiltRight += (desiredRight - air.tiltRight) * 0.22;
-          air.tiltForward += (desiredFwd - air.tiltForward) * 0.22;
-          air.heading += clamp(localRightVel * 0.007, -0.024, 0.024);
+          const tiltAlpha = 1 - Math.exp(-stepDt * 15);
+          air.tiltRight += (desiredRight - air.tiltRight) * tiltAlpha;
+          air.tiltForward += (desiredFwd - air.tiltForward) * tiltAlpha;
+          air.heading += clamp(localRightVel * 0.42 * stepDt, -0.024, 0.024);
 
           poseAirborneRobot(
             robot,
@@ -1165,14 +1170,15 @@ export function createRoamingRenderer({
         }
 
         // Falling under gravity
-        air.vy -= GRAVITY * FIXED_DT;
-        air.x += air.vx * FIXED_DT;
-        air.z += air.vz * FIXED_DT;
-        air.vx *= 0.965;
-        air.vz *= 0.965;
-        air.y += air.vy * FIXED_DT;
-        air.tiltRight *= 0.88;
-        air.tiltForward += (-0.09 - air.tiltForward) * 0.14;
+        air.vy -= GRAVITY * stepDt;
+        air.x += air.vx * stepDt;
+        air.z += air.vz * stepDt;
+        const airDrag = Math.pow(0.965, dtScale60);
+        air.vx *= airDrag;
+        air.vz *= airDrag;
+        air.y += air.vy * stepDt;
+        air.tiltRight *= Math.pow(0.88, dtScale60);
+        air.tiltForward += (-0.09 - air.tiltForward) * (1 - Math.exp(-stepDt * 9));
 
         if (air.y <= RIDE_HEIGHT) {
           // Touchdown! Re-plant all 4 feet cleanly onto the concrete page & trigger squash+shake recovery
@@ -1217,7 +1223,7 @@ export function createRoamingRenderer({
       if (offNdc > 0 && returning[i] === 0) {
         activeTricks[i] = null;
         const paceBoost = offNdc > 0.8 ? 1.35 : 1.0;
-        offscreenTime[i] += FIXED_DT * paceBoost;
+        offscreenTime[i] += stepDt * paceBoost;
         if (offscreenTime[i]! >= respawnDelay[i]! && scrollSpeedPx < 1600) {
           enterFromEdge(i);
           continue;
@@ -1232,7 +1238,7 @@ export function createRoamingRenderer({
       let holdStationary = false;
 
       if (trick) {
-        trick.elapsed += FIXED_DT;
+        trick.elapsed += stepDt;
         if (trick.elapsed >= trick.duration) {
           const wasLanding = trick.kind === "land";
           activeTricks[i] = null;
@@ -1301,7 +1307,7 @@ export function createRoamingRenderer({
         if (dist < 0.24) {
           robot.arrived = true;
           if (offNdc === 0 && !trick) {
-            idleTimers[i] -= FIXED_DT;
+            idleTimers[i] -= stepDt;
             if (idleTimers[i]! <= 0) {
               const rng = randoms[i]!;
               const next =
@@ -1323,7 +1329,7 @@ export function createRoamingRenderer({
 
       stepRobot(robot, {
         terrain,
-        dt: FIXED_DT,
+        dt: stepDt,
         pace,
         steerX,
         steerZ,
@@ -1405,9 +1411,9 @@ export function createRoamingRenderer({
   let shadowGeo: Geometry | undefined;
   let shadowDraw: Draw | undefined;
   let cameraUniforms: ReturnType<typeof uniforms> | undefined;
-  let heavyStageActive = hasActiveHeavyStage();
-  let unsubscribeHeavyStage: (() => void) | undefined;
-  let lastGpuSubmitAt = 0;
+  let unsubscribeMasterFrame: (() => void) | undefined;
+  let unsubscribeMasterTicker: (() => void) | undefined;
+  let drivenByMasterTicker = false;
   let hasClearedOffscreen = false;
 
   const cameraValues = {
@@ -1492,7 +1498,6 @@ export function createRoamingRenderer({
     }
   }
 
-  let accumulator = 0;
   let lastFrameAt = 0;
   let renderTime = 0;
 
@@ -1503,8 +1508,7 @@ export function createRoamingRenderer({
     }
   };
 
-  const tick = (now: number) => {
-    rafId = 0;
+  const stepAndRender = (now: number) => {
     if (
       disposed ||
       document.hidden ||
@@ -1517,8 +1521,8 @@ export function createRoamingRenderer({
       return;
     }
     const rawDt = lastFrameAt
-      ? Math.min(0.08, (now - lastFrameAt) / 1000)
-      : FIXED_DT;
+      ? Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000))
+      : DEFAULT_DT;
     lastFrameAt = now;
     renderTime += rawDt;
 
@@ -1530,8 +1534,7 @@ export function createRoamingRenderer({
       scrollSpeedPx * 0.75 +
       (Math.abs(deltaScrollY) / Math.max(0.008, rawDt)) * 0.25;
 
-    let scrolled = false;
-    if (Math.abs(deltaScrollY) > 0.01) {
+    if (Math.abs(deltaScrollY) > 0.001) {
       const deltaZ = -deltaScrollY * worldZPerPixel;
       for (let i = 0; i < botCount; i++) {
         const air = airborne[i];
@@ -1541,17 +1544,15 @@ export function createRoamingRenderer({
         }
         shiftRobotZ(robots[i]!, deltaZ);
       }
-      scrolled = true;
     }
 
-    accumulator += rawDt;
-    let steps = 0;
-    while (accumulator >= FIXED_DT && steps < MAX_CATCH_UP) {
-      stepSimulation();
-      accumulator -= FIXED_DT;
-      steps++;
+    // Continuous per-frame IK stepping: advances smoothly on EVERY native VSync frame (60Hz/120Hz/144Hz)
+    // with zero fixed-timestep 0-step freeze frames or 2-step double-jumps.
+    const subSteps = rawDt > MAX_STEP_DT ? 2 : 1;
+    const stepDt = rawDt / subSteps;
+    for (let s = 0; s < subSteps; s++) {
+      stepSimulation(stepDt);
     }
-    if (steps === MAX_CATCH_UP) accumulator = 0;
 
     // Check if any robot (or airborne bot) is currently inside/near the viewport.
     // When BOTH bots are completely scrolled off-screen, clear once and skip 4x MSAA fullscreen draws (0% GPU).
@@ -1563,38 +1564,13 @@ export function createRoamingRenderer({
       }
     }
 
-    const userInteractingWithBot =
-      hoveredBot >= 0 ||
-      Boolean(pendingGrab?.dragging) ||
-      activeTricks.some((t) => Boolean(t)) ||
-      airborne.some((a) => Boolean(a));
-
-    // When a heavy multi-pass WebGPU section (Slogan 262K / Contact Black Hole) is visible simultaneously,
-    // pace ambient bot renders smoothly to ~30fps (instant 60fps whenever user interacts or scrolls away).
-    const minSubmitIntervalMs =
-      heavyStageActive && !userInteractingWithBot ? 31 : 0;
-
     if (!anyBotOnScreen && hasClearedOffscreen) {
       updateHoverAndTelemetry();
-      rafId = requestAnimationFrame(tick);
       return;
     }
 
-    if (
-      anyBotOnScreen &&
-      minSubmitIntervalMs > 0 &&
-      lastGpuSubmitAt > 0 &&
-      now - lastGpuSubmitAt < minSubmitIntervalMs
-    ) {
-      updateHoverAndTelemetry();
-      rafId = requestAnimationFrame(tick);
-      return;
-    }
-
-    if (steps > 0 || scrolled || hasClearedOffscreen) {
-      poseRig(rig, robots, botCount);
-      publishRig(rig, robots, botCount);
-    }
+    poseRig(rig, robots, botCount);
+    publishRig(rig, robots, botCount);
 
     for (let i = 0; i < botCount; i++) {
       const r = robots[i]!;
@@ -1630,7 +1606,6 @@ export function createRoamingRenderer({
           }
         );
       });
-      lastGpuSubmitAt = now;
       hasClearedOffscreen = !anyBotOnScreen;
     } catch {
       dispose();
@@ -1638,18 +1613,34 @@ export function createRoamingRenderer({
     }
 
     updateHoverAndTelemetry();
-    rafId = requestAnimationFrame(tick);
+  };
+
+  const tick = (now: number) => {
+    rafId = 0;
+    if (disposed || document.hidden || drivenByMasterTicker) return;
+    stepAndRender(now);
+    if (!disposed && !document.hidden && !drivenByMasterTicker) {
+      rafId = requestAnimationFrame(tick);
+    }
   };
 
   const reconcileLoop = () => {
     if (!started || disposed) return;
-    if (!document.hidden && !rafId) {
+    const useMaster = isMasterTickerActive();
+    drivenByMasterTicker = useMaster;
+    if (document.hidden) {
+      stopLoop();
+      return;
+    }
+    if (useMaster) {
+      // Driven synchronously right after Lenis on the master VSync ticker (zero standalone rAF)
+      stopLoop();
       lastFrameAt = performance.now();
       lastFrameScrollY = window.scrollY;
-      accumulator = 0;
+    } else if (!rafId) {
+      lastFrameAt = performance.now();
+      lastFrameScrollY = window.scrollY;
       rafId = requestAnimationFrame(tick);
-    } else if (document.hidden) {
-      stopLoop();
     }
   };
 
@@ -1665,7 +1656,8 @@ export function createRoamingRenderer({
     setBodyNoSelect(false);
     setBotCursorFlags(false, false);
     unsubscribeResize?.();
-    unsubscribeHeavyStage?.();
+    unsubscribeMasterFrame?.();
+    unsubscribeMasterTicker?.();
     if (typeof window !== "undefined") {
       window.removeEventListener("resize", onWindowResize);
       window.removeEventListener("pointerdown", onWindowPointerDown);
@@ -1724,8 +1716,13 @@ export function createRoamingRenderer({
     });
 
     instancedCounts = new Array<number>(instanced.length).fill(0);
-    unsubscribeHeavyStage = onHeavyStageChange((active) => {
-      heavyStageActive = active;
+    unsubscribeMasterFrame = onMasterFrame((now) => {
+      if (started && drivenByMasterTicker) {
+        stepAndRender(now);
+      }
+    });
+    unsubscribeMasterTicker = onMasterTickerChange(() => {
+      reconcileLoop();
     });
 
     shadowGeo = geometry(gpu, {
