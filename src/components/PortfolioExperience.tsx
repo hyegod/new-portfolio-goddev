@@ -43,7 +43,37 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
       destroy: () => void;
     } | null = null;
     let scrollTriggerRef: { update: () => void; refresh: () => void } | null = null;
+    let gsapTickerRef: {
+      add: (cb: (time: number) => void) => void;
+      remove: (cb: (time: number) => void) => void;
+      lagSmoothing: (threshold: number, adjustedLag?: number) => void;
+    } | null = null;
+    let standaloneLenisRaf = 0;
+    let removeUnifiedTicker: (() => void) | undefined;
     let cleanupMotionEngine: (() => void) | undefined;
+
+    const stopStandaloneLenisRaf = () => {
+      if (standaloneLenisRaf) {
+        window.cancelAnimationFrame(standaloneLenisRaf);
+        standaloneLenisRaf = 0;
+      }
+    };
+
+    // Unify Lenis + GSAP ScrollTrigger onto a single VSync master ticker (eliminates dual-rAF micro-jitter)
+    const bindUnifiedLenisTicker = () => {
+      if (disposed || !lenisInstance || !gsapTickerRef || removeUnifiedTicker) return;
+      stopStandaloneLenisRaf();
+      const activeTicker = gsapTickerRef;
+      const onMasterTick = (timeSeconds: number) => {
+        lenisInstance?.raf(timeSeconds * 1000);
+      };
+      activeTicker.lagSmoothing(0);
+      activeTicker.add(onMasterTick);
+      removeUnifiedTicker = () => {
+        activeTicker.remove(onMasterTick);
+        removeUnifiedTicker = undefined;
+      };
+    };
 
     // Synchronize Lenis immediately when PageTransitionProvider lands on a new route or section fade-jump
     const onInstantScroll = (e: Event) => {
@@ -59,7 +89,7 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
 
     window.addEventListener("portfolio:instant-scroll", onInstantScroll);
 
-    // 2. Start Lenis smooth scroll immediately & independently on desktop (distinctive silky glide, zero wait on GSAP)
+    // 2. Start Lenis smooth scroll immediately on desktop (hands off to GSAP master ticker once loaded)
     const isTouchOnly = window.matchMedia(
       "(hover: none) and (pointer: coarse)"
     ).matches;
@@ -75,11 +105,25 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
             wheelMultiplier: 0.95,
             touchMultiplier: 1.2,
             autoResize: true,
-            autoRaf: true,
+            autoRaf: false,
           });
           lenisInstance.on("scroll", () => {
             scrollTriggerRef?.update();
           });
+
+          if (gsapTickerRef) {
+            bindUnifiedLenisTicker();
+          } else {
+            const tickLenis = (now: number) => {
+              if (disposed || !lenisInstance || removeUnifiedTicker) {
+                standaloneLenisRaf = 0;
+                return;
+              }
+              lenisInstance.raf(now);
+              standaloneLenisRaf = window.requestAnimationFrame(tickLenis);
+            };
+            standaloneLenisRaf = window.requestAnimationFrame(tickLenis);
+          }
         })
         .catch(() => {});
     }
@@ -95,6 +139,8 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
           const ScrollTrigger = stMod.ScrollTrigger;
           gsap.registerPlugin(ScrollTrigger);
           scrollTriggerRef = ScrollTrigger;
+          gsapTickerRef = gsap.ticker;
+          bindUnifiedLenisTicker();
 
           // 3. GPU-Composited ScrollTrigger Parallax & Section Reveals (strictly opt-in under no-preference)
           const mm = gsap.matchMedia();
@@ -339,6 +385,9 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
     return () => {
       disposed = true;
       cancelDeferredBoot();
+      stopStandaloneLenisRaf();
+      removeUnifiedTicker?.();
+      gsapTickerRef = null;
       removeScrollFallback?.();
       window.removeEventListener("portfolio:instant-scroll", onInstantScroll);
       cleanupMotionEngine?.();

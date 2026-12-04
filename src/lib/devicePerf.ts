@@ -129,6 +129,73 @@ export function useNearViewport(
 }
 
 /**
+ * Proactive off-screen GPU pre-warmer: mounts a below-the-fold heavy WebGPU showcase
+ * either when it enters `rootMargin` OR quietly in the background during idle time
+ * after Hero paint (`idleDelayMs`). Combined with off-screen 0% GPU loop pausing,
+ * shaders finish compiling and baking before the visitor ever scrolls there.
+ */
+export function useIdlePrewarm(
+  ref: RefObject<Element | null>,
+  rootMargin = "1200px 0px",
+  idleDelayMs = 2600
+): boolean {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (ready) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setReady(true);
+      return;
+    }
+
+    let cancelled = false;
+    let cancelIdle: (() => void) | undefined;
+    let timer = 0;
+
+    const trigger = () => {
+      if (cancelled) return;
+      cancelled = true;
+      window.clearTimeout(timer);
+      cancelIdle?.();
+      observer.disconnect();
+      setReady(true);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          trigger();
+        }
+      },
+      { rootMargin }
+    );
+    observer.observe(el);
+
+    const nav = navigator as Navigator & {
+      connection?: { saveData?: boolean };
+    };
+    if (!nav.connection?.saveData) {
+      timer = window.setTimeout(() => {
+        if (cancelled) return;
+        cancelIdle = scheduleBackgroundTask(() => {
+          trigger();
+        }, 600);
+      }, idleDelayMs);
+    }
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      cancelIdle?.();
+      observer.disconnect();
+    };
+  }, [ref, rootMargin, idleDelayMs, ready]);
+
+  return ready;
+}
+
+/**
  * Live viewport proximity tracker — mounts heavy multi-pass WebGPU showcases
  * only while near the viewport and cleanly disposes them when scrolled far away
  * so VRAM and GPU budgets stay low across long pages.

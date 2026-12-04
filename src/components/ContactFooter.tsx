@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUp, ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { motion } from "motion/react";
 import { PORTFOLIO_PROFILE } from "@/data/portfolio";
-import { useNearViewport } from "@/lib/devicePerf";
+import { useIdlePrewarm } from "@/lib/devicePerf";
 import { LazyBlackHoleShowcase } from "./VgpuShowcases";
 
 export function ContactFooter() {
@@ -12,9 +12,9 @@ export function ContactFooter() {
   const [localClock, setLocalClock] = useState("LOCAL");
   const footerRef = useRef<HTMLElement>(null);
   const creditsDialogRef = useRef<HTMLDialogElement>(null);
-  // Warm-mount ~950px ahead of arrival so shader compilation & initial geodesic G-buffer bake
-  // finish quietly off-screen (render loop stays 0% GPU paused until visible, zero arrival stutter).
-  const shouldMountBlackHole = useNearViewport(footerRef, "950px 0px");
+  // Pre-warm quietly during post-LCP idle (or 1200px ahead on fast scroll) so shader compilation
+  // & the single geodesic G-buffer bake finish off-screen while the render loop stays 0% GPU paused.
+  const shouldMountBlackHole = useIdlePrewarm(footerRef, "1200px 0px", 3900);
 
   useEffect(() => {
     const updateClock = () => {
@@ -97,14 +97,22 @@ export function ContactFooter() {
         </div>
       )}
 
-      {/* Pure Electric Cobalt Ambient Halo behind Smoked Glass Contact Panel */}
+      {/* Pure Electric Cobalt Ambient Halo behind Smoked Glass Contact Panel (zero-blur radial gradients for 60fps WebGPU compositing) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 right-10 h-80 w-80 rounded-full bg-[#0038FF]/30 blur-[120px]"
+        className="pointer-events-none absolute -top-44 -right-12 h-[540px] w-[540px] rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(0, 56, 255, 0.28) 0%, rgba(0, 56, 255, 0.11) 38%, transparent 72%)",
+        }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-10 left-1/4 h-64 w-64 rounded-full bg-[#3B82F6]/14 blur-[110px]"
+        className="pointer-events-none absolute -bottom-20 left-[14%] h-[460px] w-[460px] rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0.05) 40%, transparent 72%)",
+        }}
       />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">

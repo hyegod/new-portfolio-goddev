@@ -152,10 +152,10 @@ export function HeroSection() {
       {/* Architectural Concrete Crack Accents */}
       <ConcreteCracks className="pointer-events-none absolute top-12 left-0 z-[1] h-[260px] w-[220px] opacity-80 sm:h-[360px] sm:w-[300px]" />
 
-      {/* 3D Cable-Stayed Bridge Point-Cloud over Concrete Surface (pauses at 0% GPU off-screen, no WebGL rebuild stutter) */}
+      {/* 3D Cable-Stayed Bridge Point-Cloud over Concrete Surface (direct alpha compositing, pauses at 0% GPU off-screen) */}
       <div
-        className={`pointer-events-none absolute inset-0 z-[1] mix-blend-multiply transition-opacity duration-700 ${
-          heroCloud ? "opacity-55" : "opacity-0"
+        className={`pointer-events-none absolute inset-0 z-[1] transition-opacity duration-700 ${
+          heroCloud ? "opacity-62" : "opacity-0"
         }`}
       >
         {heroCloud && perf && (
@@ -205,7 +205,7 @@ export function HeroSection() {
           <motion.div
             aria-hidden="true"
             style={reducedMotion ? undefined : { x: ghostX, y: ghostY }}
-            className="hero-ghost-lines select-none font-display text-[clamp(1.25rem,6.2vw,5.25rem)] leading-[0.9] font-extrabold tracking-[-0.035em] text-white/92 uppercase drop-shadow-[0_1px_12px_rgba(13,14,18,0.06)] sm:leading-[0.88]"
+            className="hero-ghost-lines select-none font-display text-[clamp(1.25rem,6.2vw,5.25rem)] leading-[0.9] font-extrabold tracking-[-0.035em] text-white/92 uppercase [text-shadow:0_1px_12px_rgba(13,14,18,0.06)] sm:leading-[0.88]"
           >
             {GHOST_LINES.map((line, i) => (
               <div

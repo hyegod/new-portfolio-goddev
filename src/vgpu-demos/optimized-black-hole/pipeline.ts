@@ -280,7 +280,8 @@ export function setShadeUniforms(
 export function setPostUniforms(
   effects: Effects,
   targets: Targets,
-  settings: HeroSettings
+  settings: HeroSettings,
+  skipFarBloom = false
 ): void {
   const threshold = Math.max(0, settings.bloom.threshold),
     knee = Math.max(0.0001, settings.bloom.knee),
@@ -313,7 +314,7 @@ export function setPostUniforms(
   effects.bloomBlurV2.set({ bloom: blur(targets.bloomPing2.size, 0, 1) });
   effects.composite.set({
     composite: {
-      params: [Math.max(0, settings.bloom.strength), 0, 0, 0],
+      params: [Math.max(0, settings.bloom.strength), skipFarBloom ? 1 : 0, 0, 0],
     },
   });
 }
@@ -346,7 +347,8 @@ export function renderChain(
   effects: Effects,
   targets: Targets,
   output: Output,
-  bake: boolean
+  bake: boolean,
+  skipFarBloom = false
 ): void {
   if (bake) {
     frame.pass({ target: targets.gbuffer, clear: CLEAR }, (pass) =>
@@ -377,15 +379,17 @@ export function renderChain(
   frame.pass({ target: targets.bloom1, clear: CLEAR }, (pass) =>
     pass.draw(effects.bloomBlurV1)
   );
-  frame.pass({ target: targets.bloom2, clear: CLEAR }, (pass) =>
-    pass.draw(effects.bloomDown2)
-  );
-  frame.pass({ target: targets.bloomPing2, clear: CLEAR }, (pass) =>
-    pass.draw(effects.bloomBlurH2)
-  );
-  frame.pass({ target: targets.bloom2, clear: CLEAR }, (pass) =>
-    pass.draw(effects.bloomBlurV2)
-  );
+  if (!skipFarBloom) {
+    frame.pass({ target: targets.bloom2, clear: CLEAR }, (pass) =>
+      pass.draw(effects.bloomDown2)
+    );
+    frame.pass({ target: targets.bloomPing2, clear: CLEAR }, (pass) =>
+      pass.draw(effects.bloomBlurH2)
+    );
+    frame.pass({ target: targets.bloom2, clear: CLEAR }, (pass) =>
+      pass.draw(effects.bloomBlurV2)
+    );
+  }
   frame.pass({ target: output, clear: CLEAR }, (pass) =>
     pass.draw(effects.composite)
   );

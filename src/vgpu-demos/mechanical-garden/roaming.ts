@@ -8,6 +8,10 @@
 import { clamp, type Vec3 } from "math";
 import { mulberry32, type Mulberry32 } from "math/random";
 import {
+  hasActiveHeavyStage,
+  onHeavyStageChange,
+} from "@/lib/gpuCoordinator";
+import {
   draw,
   frame,
   geometry,
@@ -1397,9 +1401,14 @@ export function createRoamingRenderer({
 
   let rig: ReturnType<typeof createRig> | undefined;
   let instanced: [InstanceGeometry, Draw][] = [];
+  let instancedCounts: number[] = [];
   let shadowGeo: Geometry | undefined;
   let shadowDraw: Draw | undefined;
   let cameraUniforms: ReturnType<typeof uniforms> | undefined;
+  let heavyStageActive = hasActiveHeavyStage();
+  let unsubscribeHeavyStage: (() => void) | undefined;
+  let lastGpuSubmitAt = 0;
+  let hasClearedOffscreen = false;
 
   const cameraValues = {
     viewProjection: matrices.viewProjection,
@@ -1544,7 +1553,45 @@ export function createRoamingRenderer({
     }
     if (steps === MAX_CATCH_UP) accumulator = 0;
 
-    if (steps > 0 || scrolled) {
+    // Check if any robot (or airborne bot) is currently inside/near the viewport.
+    // When BOTH bots are completely scrolled off-screen, clear once and skip 4x MSAA fullscreen draws (0% GPU).
+    let anyBotOnScreen = false;
+    for (let i = 0; i < botCount; i++) {
+      if (airborne[i] || offscreenNdcDistance(robots[i]!) <= 0.08) {
+        anyBotOnScreen = true;
+        break;
+      }
+    }
+
+    const userInteractingWithBot =
+      hoveredBot >= 0 ||
+      Boolean(pendingGrab?.dragging) ||
+      activeTricks.some((t) => Boolean(t)) ||
+      airborne.some((a) => Boolean(a));
+
+    // When a heavy multi-pass WebGPU section (Slogan 262K / Contact Black Hole) is visible simultaneously,
+    // pace ambient bot renders smoothly to ~30fps (instant 60fps whenever user interacts or scrolls away).
+    const minSubmitIntervalMs =
+      heavyStageActive && !userInteractingWithBot ? 31 : 0;
+
+    if (!anyBotOnScreen && hasClearedOffscreen) {
+      updateHoverAndTelemetry();
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    if (
+      anyBotOnScreen &&
+      minSubmitIntervalMs > 0 &&
+      lastGpuSubmitAt > 0 &&
+      now - lastGpuSubmitAt < minSubmitIntervalMs
+    ) {
+      updateHoverAndTelemetry();
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    if (steps > 0 || scrolled || hasClearedOffscreen) {
       poseRig(rig, robots, botCount);
       publishRig(rig, robots, botCount);
     }
@@ -1561,7 +1608,9 @@ export function createRoamingRenderer({
     cameraValues.time = renderTime;
     cameraUniforms?.set(cameraValues);
 
-    const counts = instanced.map(([bridge]) => bridge.publish());
+    for (let i = 0; i < instanced.length; i++) {
+      instancedCounts[i] = instanced[i]![0].publish();
+    }
     const targetSurface = output;
     const drawShadow = shadowDraw;
 
@@ -1570,9 +1619,10 @@ export function createRoamingRenderer({
         currentFrame.pass(
           { target: targetSurface, clear: [0, 0, 0, 0] },
           (pass) => {
+            if (!anyBotOnScreen) return;
             pass.draw(drawShadow, { instances: botCount });
             for (let i = 0; i < instanced.length; i++) {
-              const countForMesh = counts[i]!;
+              const countForMesh = instancedCounts[i]!;
               if (countForMesh > 0) {
                 pass.draw(instanced[i]![1], { instances: countForMesh });
               }
@@ -1580,6 +1630,8 @@ export function createRoamingRenderer({
           }
         );
       });
+      lastGpuSubmitAt = now;
+      hasClearedOffscreen = !anyBotOnScreen;
     } catch {
       dispose();
       return;
@@ -1613,6 +1665,7 @@ export function createRoamingRenderer({
     setBodyNoSelect(false);
     setBotCursorFlags(false, false);
     unsubscribeResize?.();
+    unsubscribeHeavyStage?.();
     if (typeof window !== "undefined") {
       window.removeEventListener("resize", onWindowResize);
       window.removeEventListener("pointerdown", onWindowPointerDown);
@@ -1668,6 +1721,11 @@ export function createRoamingRenderer({
         label: `roam.${mesh}`,
       });
       return [bridge, colorDraw];
+    });
+
+    instancedCounts = new Array<number>(instanced.length).fill(0);
+    unsubscribeHeavyStage = onHeavyStageChange((active) => {
+      heavyStageActive = active;
     });
 
     shadowGeo = geometry(gpu, {

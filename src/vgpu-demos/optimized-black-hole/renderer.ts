@@ -2,6 +2,10 @@
 
 import type { Frame, Gpu, Surface } from "vgpu";
 import { yieldToMain } from "@/lib/devicePerf";
+import {
+  createAdaptiveQualityMonitor,
+  setHeavyStageActive,
+} from "@/lib/gpuCoordinator";
 
 type VgpuApi = typeof import("vgpu");
 
@@ -91,6 +95,25 @@ export function createRenderer({ canvas }: RendererOptions) {
   let pointerXNormalized = 0;
   let currentSceneYaw = 0;
   let lastYawAt: number | undefined;
+  let skipFarBloom = false;
+
+  const qualityMonitor = createAdaptiveQualityMonitor({
+    initial: "high",
+    minLevel: "medium",
+    sampleWindow: 60,
+    downgradeMs: 22,
+    upgradeMs: 12,
+    cooldownFrames: 180,
+    onChange: (next) => {
+      const nextSkip = next !== "high";
+      if (nextSkip !== skipFarBloom) {
+        skipFarBloom = nextSkip;
+        if (effects && targets) {
+          setPostUniforms(effects, targets, settings, skipFarBloom);
+        }
+      }
+    },
+  });
 
   const onLayoutChange = () => {
     applyResponsiveLayout();
@@ -99,7 +122,7 @@ export function createRenderer({ canvas }: RendererOptions) {
   mobileQuery.addEventListener("change", onLayoutChange);
 
   const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType !== "mouse") return;
+    if (event.pointerType !== "mouse" || !canvasIntersecting || !documentVisible) return;
     const width = Math.max(window.innerWidth, 1);
     pointerXNormalized = Math.min(
       1,
@@ -127,10 +150,12 @@ export function createRenderer({ canvas }: RendererOptions) {
     if (!started || !gpu || !api) return;
     const shouldRun =
       !disposed && documentVisible && canvasIntersecting && !cvSkipped;
+    setHeavyStageActive("black-hole", shouldRun);
     if (shouldRun === Boolean(loop)) return;
     if (shouldRun) {
       lastFrameAt = undefined;
       lastYawAt = undefined;
+      qualityMonitor.reset();
       loop = startPacedLoop(api, gpu);
     } else {
       loop?.stop();
@@ -148,6 +173,9 @@ export function createRenderer({ canvas }: RendererOptions) {
         lastPresentedAt === undefined ||
         timestamp - lastPresentedAt >= MIN_FRAME_INTERVAL_MS
       ) {
+        if (lastPresentedAt !== undefined) {
+          qualityMonitor.sample(timestamp - lastPresentedAt);
+        }
         lastPresentedAt = timestamp;
         try {
           vgpu.frame(activeGpu, renderFrame);
@@ -186,7 +214,7 @@ export function createRenderer({ canvas }: RendererOptions) {
       advanceAnimationTime(now),
       advanceSceneYaw(now)
     );
-    renderChain(frame, effects, targets, surface, runBake);
+    renderChain(frame, effects, targets, surface, runBake, skipFarBloom);
   };
 
   const advanceSceneYaw = (now: number): number => {
@@ -226,7 +254,7 @@ export function createRenderer({ canvas }: RendererOptions) {
       const nextTargets = createTargets(api, gpu, [nextW, nextH]);
       try {
         setBindings(effects, nextTargets);
-        setPostUniforms(effects, nextTargets, settings);
+        setPostUniforms(effects, nextTargets, settings, skipFarBloom);
       } catch (error) {
         destroyTargets(nextTargets);
         throw error;
@@ -254,6 +282,7 @@ export function createRenderer({ canvas }: RendererOptions) {
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    setHeavyStageActive("black-hole", false);
     loop?.stop();
     if (resizeFrame) cancelAnimationFrame(resizeFrame);
     observer?.disconnect();
@@ -292,7 +321,7 @@ export function createRenderer({ canvas }: RendererOptions) {
     setBakeUniforms(effects, targets, settings);
     setShadeUniforms(effects, targets, settings, animationTime, currentSceneYaw);
     setBindings(effects, targets);
-    setPostUniforms(effects, targets, settings);
+    setPostUniforms(effects, targets, settings, skipFarBloom);
     await prewarm(effects, targets, surface);
     if (disposed) return;
 

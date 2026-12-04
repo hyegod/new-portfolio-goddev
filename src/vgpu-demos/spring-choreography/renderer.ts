@@ -38,6 +38,10 @@ import {
 } from "./choreography";
 import { detectPerformanceProfile, yieldToMain } from "@/lib/devicePerf";
 import {
+  createAdaptiveQualityMonitor,
+  setHeavyStageActive,
+} from "@/lib/gpuCoordinator";
+import {
   DEFAULT_COUNT,
   DEFAULT_LOOK,
   MAX_BURSTS,
@@ -149,6 +153,29 @@ export function createRenderer({
     exposure: DEFAULT_LOOK.exposure,
     calm: false,
   };
+
+  // Non-destructive rolling frametime governor: preserves 100% sharp MAX_DPR & bloom;
+  // only trims particle density if rolling 60-frame avg exceeds 22ms (<45fps) on weaker GPUs.
+  const qualityMonitor = createAdaptiveQualityMonitor({
+    initial: perfTier,
+    minLevel: "low",
+    sampleWindow: 60,
+    downgradeMs: 22,
+    upgradeMs: 12,
+    cooldownFrames: 180,
+    onChange: (next) => {
+      const targetCount =
+        next === "high"
+          ? DEFAULT_COUNT
+          : next === "medium"
+            ? PARTICLE_COUNTS["131k"]
+            : PARTICLE_COUNTS["65k"];
+      if (targetCount !== settings.count) {
+        settings.count = targetCount;
+        pipeline?.setCount(targetCount);
+      }
+    },
+  });
 
   const playhead = motionValue(0);
   const pointerX = motionValue(0);
@@ -347,8 +374,10 @@ export function createRenderer({
   const reconcileLoop = () => {
     if (!started || disposed) return;
     const shouldRun = isVisible && !cvSkipped && !document.hidden;
+    setHeavyStageActive("slogan", shouldRun);
     if (shouldRun) {
       if (!ticking) {
+        qualityMonitor.reset();
         motionFrame.render(tick, true);
         ticking = true;
       }
@@ -370,6 +399,7 @@ export function createRenderer({
 
   const render = () => {
     if (disposed || !gpu || !output || !pipeline) return;
+    qualityMonitor.sample(frameData.delta);
     const dt = Math.min(Math.max(frameData.delta, 0), 50) / 1000;
     clock(gpu).advance(dt);
     wall += dt;
@@ -433,6 +463,7 @@ export function createRenderer({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    setHeavyStageActive("slogan", false);
     for (const cleanup of [
       () => {
         if (ticking) cancelFrame(tick);
@@ -506,6 +537,14 @@ export function createRenderer({
     applyLook();
     await pipeline.prewarm(output);
     if (disposed) return;
+
+    // Pre-allocate HDR scene & bloom render targets off-screen ahead of arrival
+    size = [output.size[0], output.size[1]];
+    pointerRadius = Math.min(
+      Math.max((Math.min(size[0], size[1]) / output.dpr) * 0.17, 56),
+      150
+    );
+    pipeline.resize(size, output.dpr);
 
     const chain = pipeline;
     unsubscribeResize = output.onResize(({ width, height, dpr }) => {

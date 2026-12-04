@@ -37,10 +37,18 @@ fn tonemap(linearColor: vec3f, uv: vec2f) -> vec3f {
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let sceneColor = textureSample(scene, linearSampler, uv).rgb;
-  let bloom =
-    textureSample(bloomNear, linearSampler, uv).rgb * 0.50 +
-    textureSample(bloomMedium, linearSampler, uv).rgb * 0.32 +
-    textureSample(bloomFar, linearSampler, uv).rgb * 0.18;
+  let bloomNearColor = textureSample(bloomNear, linearSampler, uv).rgb;
+  let bloomMedColor = textureSample(bloomMedium, linearSampler, uv).rgb;
+  var bloom: vec3f;
+  if (composite.params.y > 0.5) {
+    // 2-tier adaptive bloom preserves identical glow intensity while skipping bloom2 passes
+    bloom = bloomNearColor * 0.58 + bloomMedColor * 0.42;
+  } else {
+    bloom =
+      bloomNearColor * 0.50 +
+      bloomMedColor * 0.32 +
+      textureSample(bloomFar, linearSampler, uv).rgb * 0.18;
+  }
   let hdr = sceneColor + bloom * composite.params.x;
   return vec4f(tonemap(hdr, uv), 1.0);
 }

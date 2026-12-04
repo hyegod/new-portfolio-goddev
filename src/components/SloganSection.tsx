@@ -3,14 +3,14 @@
 import { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { motion } from "motion/react";
-import { useNearViewport } from "@/lib/devicePerf";
+import { useIdlePrewarm } from "@/lib/devicePerf";
 import { LazySpringChoreographyShowcase } from "./VgpuShowcases";
 
 export function SloganSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  // Pre-warm ~950px ahead of arrival so 262K shader compile & buffer setup finish off-screen;
-  // internal IntersectionObserver keeps GPU loop paused at 0% until visible (zero arrival/re-entry stutter).
-  const shouldMountSpring = useNearViewport(sectionRef, "950px 0px");
+  // Pre-warm quietly during post-LCP idle (or 1200px ahead on fast scroll) so 262K shader compile
+  // & buffer setup finish off-screen while the GPU loop stays paused at 0% until visible.
+  const shouldMountSpring = useIdlePrewarm(sectionRef, "1200px 0px", 2400);
 
   return (
     <section
@@ -39,7 +39,7 @@ export function SloganSection() {
               </p>
               <h2
                 id="slogan-heading"
-                className="font-display text-[clamp(1.9rem,8.2vw,7.4rem)] leading-[0.9] font-extrabold tracking-[-0.04em] text-white uppercase drop-shadow-[0_10px_32px_rgba(0,0,0,0.65)] sm:leading-[0.88]"
+                className="font-display text-[clamp(1.9rem,8.2vw,7.4rem)] leading-[0.9] font-extrabold tracking-[-0.04em] text-white uppercase [text-shadow:0_10px_32px_rgba(0,0,0,0.65)] sm:leading-[0.88]"
               >
                 <span className="block">
                   <span className="slogan-word-left mask-line inline-block">
