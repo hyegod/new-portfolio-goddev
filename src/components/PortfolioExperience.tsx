@@ -192,20 +192,20 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
                 });
               }
 
-              // GPU-composited heading groups (pure transform + opacity)
+              // GPU-composited heading groups (slow editorial fade-in, pure transform + opacity)
               gsap.utils.toArray<HTMLElement>("[data-anim='mask-group']").forEach((group) => {
                 const lines = group.querySelectorAll<HTMLElement>(".mask-line");
                 if (lines.length === 0) return;
                 gsap.from(lines, {
-                  y: 22,
+                  y: 28,
                   opacity: 0,
-                  duration: 0.68,
-                  stagger: 0.12,
-                  ease: "power3.out",
+                  duration: 1.35,
+                  stagger: 0.22,
+                  ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: group,
-                    start: "top 88%",
+                    start: "top 92%",
                     once: true,
                   },
                 });
@@ -215,16 +215,16 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
               gsap.utils.toArray<HTMLElement>(".anim-spray-draw").forEach((el) => {
                 gsap.fromTo(
                   el,
-                  { clipPath: "inset(0 100% 0 0)", opacity: 0.25 },
+                  { clipPath: "inset(0 100% 0 0)", opacity: 0.2 },
                   {
                     clipPath: "inset(0 0% 0 0)",
                     opacity: 1,
-                    duration: 1.05,
-                    ease: "power3.out",
+                    duration: 1.75,
+                    ease: "power2.out",
                     clearProps: "clipPath,opacity",
                     scrollTrigger: {
                       trigger: el,
-                      start: "top 86%",
+                      start: "top 90%",
                       once: true,
                     },
                   }
@@ -284,15 +284,15 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
                 const items = group.querySelectorAll<HTMLElement>(".stagger-item");
                 if (items.length === 0) return;
                 gsap.from(items, {
-                  y: 22,
+                  y: 28,
                   opacity: 0,
-                  duration: 0.65,
-                  stagger: 0.1,
-                  ease: "power3.out",
+                  duration: 1.3,
+                  stagger: 0.18,
+                  ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: group,
-                    start: "top 88%",
+                    start: "top 92%",
                     once: true,
                   },
                 });
@@ -303,15 +303,15 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
                 const rows = group.querySelectorAll<HTMLElement>(".slide-row");
                 if (rows.length === 0) return;
                 gsap.from(rows, {
-                  y: 18,
+                  y: 24,
                   opacity: 0,
-                  duration: 0.62,
-                  stagger: 0.1,
-                  ease: "power3.out",
+                  duration: 1.25,
+                  stagger: 0.18,
+                  ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: group,
-                    start: "top 88%",
+                    start: "top 92%",
                     once: true,
                   },
                 });
@@ -320,15 +320,15 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
               // Composited reveal for 3D stages
               gsap.utils.toArray<HTMLElement>(".anim-stage-reveal").forEach((stage) => {
                 gsap.from(stage, {
-                  y: 24,
+                  y: 30,
                   scale: 0.985,
                   opacity: 0,
-                  duration: 0.78,
-                  ease: "power3.out",
+                  duration: 1.45,
+                  ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: stage,
-                    start: "top 88%",
+                    start: "top 92%",
                     once: true,
                   },
                 });
@@ -337,14 +337,14 @@ export function PortfolioExperience({ children }: { children: ReactNode }) {
               // Individual reveal blocks
               gsap.utils.toArray<HTMLElement>(".reveal-up").forEach((el) => {
                 gsap.from(el, {
-                  y: 20,
+                  y: 26,
                   opacity: 0,
-                  duration: 0.64,
-                  ease: "power3.out",
+                  duration: 1.3,
+                  ease: "power2.out",
                   clearProps: "transform,opacity",
                   scrollTrigger: {
                     trigger: el,
-                    start: "top 90%",
+                    start: "top 92%",
                     once: true,
                   },
                 });

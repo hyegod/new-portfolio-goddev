@@ -84,7 +84,7 @@ export function MechanicalGardenShowcase({
         role="application"
         tabIndex={0}
         aria-label="Quadruped robots walking across a sculptable concrete training slab solved with FABRIK inverse kinematics. Switch tools to Orbit, Elevate, Lower, or set Destination."
-        className={`block h-full w-full touch-none outline-none transition-opacity duration-500 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0038FF] ${
+        className={`block h-full w-full touch-none outline-none transition-opacity duration-[1200ms] ease-out focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0038FF] ${
           status === "webgpu" ? "opacity-100" : "opacity-0"
         }`}
       />

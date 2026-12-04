@@ -161,7 +161,7 @@ export function Navbar() {
       <motion.header
         initial={{ y: -12, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
         className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 min-[380px]:px-4 min-[380px]:pt-3 sm:px-8 lg:px-12"
       >
         <div

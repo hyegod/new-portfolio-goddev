@@ -432,9 +432,9 @@ export function GallerySection({
                 transition={
                   standalone
                     ? {
-                        duration: 0.45,
-                        delay: Math.min(idx * 0.05, 0.25),
-                        ease: [0.22, 1, 0.36, 1],
+                        duration: 1.15,
+                        delay: Math.min(idx * 0.1, 0.5),
+                        ease: [0.16, 1, 0.3, 1],
                       }
                     : undefined
                 }
