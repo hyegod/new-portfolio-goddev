@@ -9,50 +9,44 @@ export function AboutSection() {
   return (
     <section
       id="about"
-      className="deferred-section relative overflow-hidden border-b border-black/15 px-3 py-16 min-[380px]:px-4 sm:px-8 sm:py-20 lg:px-12 lg:py-28"
+      className="deferred-section relative overflow-hidden border-b border-black/15 px-3 py-16 min-[380px]:px-4 sm:px-8 sm:py-24 lg:px-12 lg:py-28"
       aria-labelledby="about-heading"
     >
       <div className="mx-auto max-w-[1440px]">
-        <p className="mb-6 font-mono text-[10px] tracking-[0.2em] text-[#0038FF] uppercase sm:mb-8 sm:text-[11px] sm:tracking-[0.22em]">
-          01 // ABOUT ME · {PORTFOLIO_PROFILE.jpMark}
+        <p className="reveal-up mb-6 font-mono text-[10px] tracking-[0.22em] text-[#0038FF] uppercase sm:mb-8 sm:text-[11px]">
+          01 / ABOUT
         </p>
 
-        {/* Bold Oversized Statement + Top-Right Frosted Profile Card + Cobalt Spray Signature */}
-        <div className="relative pb-10 sm:pb-14">
-          <div className="grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
+        {/* Oversized Editorial Statement + Compact Profile Card + Cobalt Spray Signature */}
+        <div className="relative pb-8 sm:pb-12">
+          <div className="grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-start">
             <div
               data-anim="mask-group"
-              className="min-w-0 font-display text-[clamp(1.38rem,5.7vw,5.4rem)] leading-[0.96] font-extrabold tracking-[-0.035em] text-[#0D0E12] uppercase sm:leading-[0.94]"
+              className="min-w-0 font-display text-[clamp(1.38rem,4.8vw,4.55rem)] leading-[0.96] font-extrabold tracking-[-0.035em] text-[#0D0E12] uppercase sm:leading-[0.94]"
             >
-              <h2 id="about-heading" className="break-words">
+              <h2 id="about-heading">
                 <span className="mask-line block">ENGINEER</span>
                 <span className="mask-line block">REAL STRUCTURES</span>
               </h2>
             </div>
 
-            <div className="reveal-up glass-vellum min-w-0 space-y-3 rounded-2xl border-l-2 border-l-[#0038FF] p-4 sm:p-6 lg:mt-2">
-              <p className="font-mono text-[9.5px] font-semibold tracking-[0.18em] text-[#0038FF] uppercase sm:text-[10px] sm:tracking-[0.22em]">
-                PERSONAL PROFILE // CIVIL × CODE × CRAFT
+            <div className="reveal-up glass-vellum min-w-0 space-y-2.5 rounded-2xl border-l-2 border-l-[#0038FF] p-4 sm:p-6 lg:mt-2">
+              <p className="text-[14px] font-semibold leading-snug text-[#0D0E12] sm:text-[15px]">
+                {PORTFOLIO_PROFILE.fullName} — Civil Engineering at Bosowa
+                University &amp; Full-Stack Developer.
               </p>
-              <p className="text-[15px] font-semibold leading-snug text-[#0D0E12] sm:text-base">
-                {PORTFOLIO_PROFILE.fullName} — Civil Engineering student at
-                Bosowa University &amp; Full-Stack Software Developer.
-              </p>
-              <p className="text-[13px] leading-relaxed text-[#363B47] sm:text-sm">
-                I combine civil engineering logic with software craftsmanship —
-                designing buildings, seismic frames, and BIM workflows alongside
-                full-stack web, mobile, and 3D interactive apps. Off the clock,
-                I unwind with music and capture everyday moments through
-                photography.
+              <p className="text-[13px] leading-relaxed text-[#454A57] sm:text-sm">
+                Seismic structures, BIM workflows, full-stack web &amp; mobile,
+                and interactive 3D — plus music &amp; photography off the clock.
               </p>
             </div>
           </div>
 
           <div
             data-anim="mask-group"
-            className="relative mt-4 min-w-0 font-display text-[clamp(1.38rem,5.7vw,5.4rem)] leading-[0.96] font-extrabold tracking-[-0.035em] text-[#0D0E12] uppercase sm:mt-2 sm:leading-[0.94]"
+            className="relative mt-4 min-w-0 font-display text-[clamp(1.38rem,4.8vw,4.55rem)] leading-[0.96] font-extrabold tracking-[-0.035em] text-[#0D0E12] uppercase sm:mt-2 sm:leading-[0.94]"
           >
-            <p className="relative z-10 break-words">
+            <p className="relative z-10">
               <span className="mask-line block">AND WRITE SOFTWARE</span>
               <span className="mask-line block">FULL OF</span>
               <span className="mask-line block">
@@ -70,18 +64,18 @@ export function AboutSection() {
         {/* Open Cardless Architectural Telemetry Strip */}
         <div
           data-anim="stagger-group"
-          className="mt-10 grid grid-cols-1 border-y border-black/15 min-[420px]:grid-cols-2 sm:mt-12 lg:grid-cols-4"
+          className="mt-8 grid grid-cols-2 border-y border-black/15 sm:mt-10 lg:grid-cols-4"
         >
           {ABOUT_STATS.map((stat, idx) => (
             <div
               key={stat.label}
-              className={`stagger-item min-w-0 py-4 sm:py-7 ${
-                idx < ABOUT_STATS.length - 1 ? "border-b border-black/12" : ""
-              } ${idx >= 2 ? "min-[420px]:border-b-0" : ""} ${
+              className={`stagger-item min-w-0 py-4 sm:py-6 ${
+                idx < 2 ? "border-b border-black/12 lg:border-b-0" : ""
+              } ${
                 idx % 2 === 1
-                  ? "min-[420px]:border-l min-[420px]:border-black/12 min-[420px]:pl-5"
-                  : "min-[420px]:pr-5"
-              } lg:border-b-0 ${
+                  ? "border-l border-black/12 pl-4 sm:pl-6"
+                  : "pr-4 sm:pr-6"
+              } ${
                 idx === 0
                   ? "lg:border-l-0 lg:pl-0 lg:pr-8"
                   : idx === ABOUT_STATS.length - 1
@@ -89,22 +83,21 @@ export function AboutSection() {
                     : "lg:border-l lg:border-black/12 lg:px-8"
               }`}
             >
-              <p className="font-mono text-[10px] tracking-[0.18em] text-[#505562] uppercase sm:tracking-[0.2em]">
+              <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#505562] uppercase">
                 {stat.label}
               </p>
-              <p className="mt-1.5 font-display text-base font-extrabold tracking-tight text-[#0038FF] min-[420px]:mt-2 min-[420px]:text-lg sm:text-xl lg:whitespace-nowrap xl:text-[1.45rem]">
+              <p className="mt-1.5 font-display text-base font-extrabold tracking-tight text-[#0038FF] sm:text-xl xl:text-[1.4rem]">
                 {stat.value}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Personal Experience & Engineering Track Record */}
-        <div className="mt-12 sm:mt-14">
-          <div className="reveal-up mb-5 flex items-center justify-between font-mono text-[11px] tracking-[0.22em] text-[#505562] uppercase">
-            <span>MY TIMELINE // EDUCATION &amp; EXPERIENCE</span>
-            <span className="hidden sm:inline">BOSOWA × SOFTWARE DEV</span>
-          </div>
+        {/* Minimalist Scannable Experience Ledger (seyi.dev-style flat hairline rows) */}
+        <div className="mt-10 sm:mt-12">
+          <p className="reveal-up mb-4 font-mono text-[10px] tracking-[0.22em] text-[#505562] uppercase">
+            TIMELINE
+          </p>
           <div
             data-anim="slide-group"
             className="divide-y divide-black/12 border-y border-black/12"
@@ -112,21 +105,16 @@ export function AboutSection() {
             {EXPERIENCE.map((exp) => (
               <div
                 key={exp.period}
-                className="slide-row grid min-w-0 gap-2.5 py-4 transition-colors hover:bg-white/40 sm:gap-3 sm:py-5 md:grid-cols-[180px_minmax(0,1fr)_minmax(0,1.2fr)] md:items-baseline"
+                className="slide-row grid min-w-0 gap-1 py-3.5 transition-colors hover:bg-white/35 sm:grid-cols-[150px_minmax(0,1fr)_auto] sm:items-baseline sm:gap-6 sm:py-4"
               >
-                <span className="font-mono text-xs font-semibold tracking-[0.16em] text-[#0038FF]">
+                <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-[#0038FF]">
                   {exp.period}
                 </span>
-                <div className="min-w-0">
-                  <p className="font-display text-base font-extrabold tracking-tight text-[#0D0E12] uppercase sm:text-lg">
-                    {exp.role}
-                  </p>
-                  <p className="font-mono text-[10.5px] tracking-[0.14em] text-[#505562] uppercase sm:text-[11px]">
-                    {exp.company}
-                  </p>
-                </div>
-                <p className="text-[13px] leading-relaxed text-[#454A57] sm:text-sm">
-                  {exp.note}
+                <p className="min-w-0 font-display text-sm font-extrabold tracking-tight text-[#0D0E12] uppercase sm:text-base">
+                  {exp.role}
+                </p>
+                <p className="font-mono text-[10px] tracking-[0.14em] text-[#505562] uppercase sm:text-right sm:text-[11px]">
+                  {exp.company}
                 </p>
               </div>
             ))}

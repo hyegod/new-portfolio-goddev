@@ -41,7 +41,7 @@ export interface OptimizedImageProps {
   alt: string;
   sizes: string;
   className?: string;
-  quality?: 75 | 85;
+  quality?: 75 | 85 | 90;
   loading?: "lazy" | "eager";
   fetchPriority?: "high" | "low" | "auto";
   decoding?: "async" | "sync" | "auto";
@@ -58,7 +58,7 @@ export function OptimizedImage({
   alt,
   sizes,
   className = "object-cover",
-  quality = 75,
+  quality = 85,
   loading = "lazy",
   fetchPriority,
   decoding = "async",

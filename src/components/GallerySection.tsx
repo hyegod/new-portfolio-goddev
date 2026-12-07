@@ -458,6 +458,7 @@ export function GallerySection({
                         src={photo.imageUrl}
                         alt={photo.title}
                         sizes={getBentoImageSizes(photo.bentoSize)}
+                        quality={standalone && idx === 0 ? 90 : 85}
                         loading={standalone && idx === 0 ? "eager" : "lazy"}
                         fetchPriority={standalone && idx === 0 ? "high" : undefined}
                         decoding={standalone && idx === 0 ? "sync" : "async"}

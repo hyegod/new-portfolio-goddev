@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import {
   GALLERY_PLATES,
@@ -185,6 +186,21 @@ export async function ensurePortfolioTables(): Promise<boolean> {
     )
   `;
 
+  await Promise.all([
+    sql`
+      CREATE INDEX IF NOT EXISTS idx_portfolio_projects_order
+      ON portfolio_projects (sort_order ASC, created_at DESC)
+    `,
+    sql`
+      CREATE INDEX IF NOT EXISTS idx_portfolio_gallery_plates_order
+      ON portfolio_gallery_plates (sort_order ASC, created_at DESC)
+    `,
+    sql`
+      CREATE INDEX IF NOT EXISTS idx_portfolio_photos_order
+      ON portfolio_photos (sort_order ASC, created_at DESC)
+    `,
+  ]);
+
   tablesReady = true;
   return true;
 }
@@ -324,14 +340,18 @@ function mapGalleryRow(row: Record<string, unknown>): GalleryPlate {
   };
 }
 
-export async function getPortfolioProjects(): Promise<ProjectItem[]> {
+export const getPortfolioProjects = cache(async (): Promise<ProjectItem[]> => {
   const sql = getSql();
   if (!sql) return PROJECTS;
 
   try {
     await ensurePortfolioTables();
     const rows = await sql`
-      SELECT * FROM portfolio_projects
+      SELECT
+        id, index_label, title, subtitle, category, discipline, year, role,
+        client, duration, preset, accent, summary, challenge, outcome,
+        deliverables, architecture_highlights, metrics, stack, live_url, image_url
+      FROM portfolio_projects
       ORDER BY sort_order ASC, created_at DESC
     `;
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -341,14 +361,18 @@ export async function getPortfolioProjects(): Promise<ProjectItem[]> {
   } catch {
     return PROJECTS;
   }
-}
+});
 
 export async function getPortfolioProjectsStrict(): Promise<ProjectItem[]> {
   const sql = getSql();
   if (!sql) return [];
   await ensurePortfolioTables();
   const rows = await sql`
-    SELECT * FROM portfolio_projects
+    SELECT
+      id, index_label, title, subtitle, category, discipline, year, role,
+      client, duration, preset, accent, summary, challenge, outcome,
+      deliverables, architecture_highlights, metrics, stack, live_url, image_url
+    FROM portfolio_projects
     ORDER BY sort_order ASC, created_at DESC
   `;
   return rows.map((row) => mapProjectRow(row as Record<string, unknown>));
@@ -361,14 +385,17 @@ export async function getPortfolioProjectBySlug(
   return list.find((p) => p.id === slug);
 }
 
-export async function getPortfolioGalleryPlates(): Promise<GalleryPlate[]> {
+export const getPortfolioGalleryPlates = cache(async (): Promise<GalleryPlate[]> => {
   const sql = getSql();
   if (!sql) return GALLERY_PLATES;
 
   try {
     await ensurePortfolioTables();
     const rows = await sql`
-      SELECT * FROM portfolio_gallery_plates
+      SELECT
+        id, code, title, category, filter_group, scale, coords, year,
+        preset, visual_type, caption, image_url
+      FROM portfolio_gallery_plates
       ORDER BY sort_order ASC, created_at DESC
     `;
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -378,27 +405,33 @@ export async function getPortfolioGalleryPlates(): Promise<GalleryPlate[]> {
   } catch {
     return GALLERY_PLATES;
   }
-}
+});
 
 export async function getPortfolioGalleryPlatesStrict(): Promise<GalleryPlate[]> {
   const sql = getSql();
   if (!sql) return [];
   await ensurePortfolioTables();
   const rows = await sql`
-    SELECT * FROM portfolio_gallery_plates
+    SELECT
+      id, code, title, category, filter_group, scale, coords, year,
+      preset, visual_type, caption, image_url
+    FROM portfolio_gallery_plates
     ORDER BY sort_order ASC, created_at DESC
   `;
   return rows.map((row) => mapGalleryRow(row as Record<string, unknown>));
 }
 
-export async function getPortfolioPhotos(): Promise<PhotoGalleryItem[]> {
+export const getPortfolioPhotos = cache(async (): Promise<PhotoGalleryItem[]> => {
   const sql = getSql();
   if (!sql) return PHOTO_GALLERY;
 
   try {
     await ensurePortfolioTables();
     const rows = await sql`
-      SELECT * FROM portfolio_photos
+      SELECT
+        id, frame_label, title, description, taken_date, location,
+        category, camera, bento_size, tone, image_url
+      FROM portfolio_photos
       ORDER BY sort_order ASC, created_at DESC
     `;
     if (!Array.isArray(rows) || rows.length === 0) {
@@ -408,14 +441,17 @@ export async function getPortfolioPhotos(): Promise<PhotoGalleryItem[]> {
   } catch {
     return PHOTO_GALLERY;
   }
-}
+});
 
 export async function getPortfolioPhotosStrict(): Promise<PhotoGalleryItem[]> {
   const sql = getSql();
   if (!sql) return [];
   await ensurePortfolioTables();
   const rows = await sql`
-    SELECT * FROM portfolio_photos
+    SELECT
+      id, frame_label, title, description, taken_date, location,
+      category, camera, bento_size, tone, image_url
+    FROM portfolio_photos
     ORDER BY sort_order ASC, created_at DESC
   `;
   return rows.map((row) => mapPhotoRow(row as Record<string, unknown>));

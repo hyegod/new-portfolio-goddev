@@ -84,7 +84,7 @@ export function ContactFooter() {
     <footer
       ref={footerRef}
       id="contact"
-      className="relative overflow-hidden bg-[#08090D] px-3 pt-16 pb-10 text-[#F2F4F7] min-[380px]:px-4 sm:px-8 sm:pt-24 lg:px-12 lg:pt-28"
+      className="relative overflow-hidden bg-[#08090D] px-3 pt-16 pb-16 text-[#F2F4F7] min-[380px]:px-4 sm:px-8 sm:pt-24 sm:pb-16 lg:px-12 lg:pt-28"
     >
       {/* Official Multi-Pass Baked Optimized Black Hole (vgpu · pre-baked ahead of arrival, auto-pauses off-screen) */}
       {shouldMountBlackHole && (
@@ -116,15 +116,15 @@ export function ContactFooter() {
       />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="grid min-w-0 gap-10 border-b border-white/12 pb-14 sm:gap-12 sm:pb-16 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-end">
+        <div className="grid min-w-0 gap-10 border-b border-white/12 pb-12 sm:gap-12 sm:pb-14 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-end">
           {/* Left: Minimalist Display Statement + Quiet Availability Metadata */}
           <div data-anim="mask-group" className="min-w-0">
-            <p className="reveal-up inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-[#5B86FF] uppercase sm:text-[11px] sm:tracking-[0.22em]">
+            <p className="reveal-up inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.22em] text-[#5B86FF] uppercase sm:text-[11px]">
               <span
                 className="status-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B82F6]"
                 aria-hidden="true"
               />
-              <span>05 // CONTACT · START A CONVERSATION</span>
+              <span>05 / CONTACT</span>
             </p>
 
             <h2 className="mt-3.5 font-display text-[clamp(1.5rem,4.4vw,4rem)] leading-[0.95] font-extrabold tracking-[-0.03em] text-white uppercase">
@@ -134,26 +134,16 @@ export function ContactFooter() {
               </span>
             </h2>
 
-            <p className="reveal-up mt-5 font-mono text-[10px] tracking-[0.16em] text-white/45 uppercase tabular-nums sm:text-[11px]">
-              {PORTFOLIO_PROFILE.location} · {localClock} · REPLY &lt; 24H
+            <p className="reveal-up mt-4 font-mono text-[10px] tracking-[0.16em] text-white/45 uppercase tabular-nums sm:text-[11px]">
+              MAKASSAR, ID · {localClock}
             </p>
           </div>
 
-          {/* Right: Single Restrained Smoked Obsidian Glass Contact Card */}
-          <div className="reveal-up glass-obsidian min-w-0 w-full space-y-5 rounded-2xl p-5 sm:p-7 lg:max-w-[460px] lg:justify-self-end">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[9.5px] tracking-[0.18em] text-[#7D9BFF] uppercase sm:text-[10px] sm:tracking-[0.2em]">
-                DIRECT TRANSMISSION
-              </p>
-              <span className="font-mono text-[9px] tracking-[0.16em] text-white/45 uppercase">
-                OPEN FOR WORK
-              </span>
-            </div>
-
-            <p className="text-[13.5px] leading-relaxed text-white/75 sm:text-sm">
-              Open to full-stack web &amp; mobile projects, civil &amp; BIM
-              collaborations, and interactive 3D builds — or a casual chat about
-              engineering, music, and photography.
+          {/* Right: Compact Smoked Obsidian Glass Contact Card */}
+          <div className="reveal-up glass-obsidian min-w-0 w-full space-y-4 rounded-2xl p-5 sm:p-6 lg:max-w-[440px] lg:justify-self-end">
+            <p className="text-[13.5px] leading-relaxed text-white/80 sm:text-sm">
+              Available for civil &amp; BIM collaborations, full-stack software,
+              and interactive 3D builds.
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
@@ -184,10 +174,6 @@ export function ContactFooter() {
                 <span className="text-trim">{copied ? "COPIED" : "COPY"}</span>
               </motion.button>
             </div>
-
-            <p className="border-t border-white/10 pt-3.5 font-mono text-[9.5px] tracking-[0.14em] text-white/45 uppercase">
-              CIVIL × BIM · FULL-STACK WEB &amp; MOBILE · 3D &amp; WEBGPU
-            </p>
           </div>
         </div>
 

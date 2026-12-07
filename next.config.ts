@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["10.225.194.225"],
   images: {
     formats: ["image/avif", "image/webp"],
-    qualities: [75, 85],
+    qualities: [75, 85, 90],
     minimumCacheTTL: 2678400,
     localPatterns: [
       {

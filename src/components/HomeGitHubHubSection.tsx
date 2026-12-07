@@ -1,105 +1,78 @@
 import Link from "next/link";
-import { ArrowUpRight, Camera, Layers } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { LazyGitHubWorksPanel } from "./LazyHeavyModules";
+
+const ARCHIVE_LINKS = [
+  {
+    num: "01",
+    href: "/works",
+    title: "SELECTED WORKS & 3D LAB",
+    meta: "CASE STUDIES · WEBGPU · LIDAR",
+  },
+  {
+    num: "02",
+    href: "/gallery",
+    title: "PHOTO GALLERY",
+    meta: "EDITORIAL BENTO ARCHIVE",
+  },
+] as const;
 
 export function HomeGitHubHubSection() {
   return (
     <section
       id="github"
-      className="deferred-section relative border-b border-black/15 px-3 py-16 min-[380px]:px-4 sm:px-8 sm:py-20 lg:px-12 lg:py-28"
+      className="deferred-section relative border-b border-black/15 px-3 py-16 min-[380px]:px-4 sm:px-8 sm:py-24 lg:px-12 lg:py-28"
       aria-labelledby="github-hub-heading"
     >
       <div className="mx-auto max-w-[1440px]">
-        {/* Section Header */}
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-black/12 pb-6 sm:mb-10 sm:gap-6 md:flex-row md:items-end">
+        {/* Quiet Section Header */}
+        <div className="mb-8 sm:mb-10">
           <div data-anim="mask-group" className="min-w-0">
-            <p className="reveal-up font-mono text-[10px] tracking-[0.2em] text-[#0038FF] uppercase sm:text-[11px] sm:tracking-[0.22em]">
-              04 // LIVE CODE &amp; DEDICATED ARCHIVES
+            <p className="reveal-up font-mono text-[10px] tracking-[0.22em] text-[#0038FF] uppercase sm:text-[11px]">
+              04 / WORK &amp; CODE
             </p>
             <h2
               id="github-hub-heading"
               className="mt-2 font-display text-[clamp(1.55rem,6vw,3.75rem)] leading-[0.98] font-extrabold tracking-tight text-[#0D0E12] uppercase"
             >
               <span className="mask-line block">
-                GITHUB <span className="text-[#0038FF]">&amp; ARCHIVES</span>
+                ARCHIVES <span className="text-[#0038FF]">&amp; GITHUB</span>
               </span>
             </h2>
           </div>
-
-          <p className="reveal-up max-w-md font-mono text-[11px] leading-relaxed text-[#505562] sm:text-xs md:text-right">
-            Live open-source telemetry stays right here on home. Full engineering
-            case studies, 3D LiDAR / WebGPU lab, and photo gallery live on their
-            own fast dedicated routes.
-          </p>
         </div>
 
-        {/* Dedicated Route Portals: Works & Photo Gallery */}
+        {/* seyi.dev-style Oversized Flat Hairline Archive Links (zero card bloat) */}
         <div
-          data-anim="stagger-group"
-          className="mb-10 grid grid-cols-1 gap-4 sm:mb-12 md:grid-cols-2 md:gap-5"
+          data-anim="slide-group"
+          className="mb-12 divide-y divide-black/15 border-y border-black/15 sm:mb-14"
         >
-          <Link
-            href="/works"
-            className="stagger-item group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-black/12 bg-white/88 p-5 shadow-[0_12px_30px_-16px_rgba(13,14,18,0.12)] transition-[transform,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-[#0038FF]/50 hover:shadow-[0_22px_44px_-16px_rgba(0,56,255,0.18)] sm:p-7"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-semibold tracking-[0.18em] text-[#0038FF] uppercase sm:text-[10px]">
-                  <Layers className="h-3.5 w-3.5" />
-                  <span>ROUTE /WORKS · CASE STUDIES &amp; LAB</span>
-                </p>
-                <h3 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#0D0E12] uppercase transition-colors group-hover:text-[#0038FF] sm:text-2xl">
-                  SELECTED WORKS &amp; 3D LAB
-                </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#4B505E] sm:text-sm">
-                  Explore structural engineering software, BIM pipelines,
-                  interactive 3D LiDAR point-cloud specimens, WebGPU shaders, and
-                  technical blueprint plates.
-                </p>
+          {ARCHIVE_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="slide-row group flex flex-col justify-between gap-2 py-6 transition-colors hover:bg-white/35 sm:flex-row sm:items-center sm:gap-6 sm:py-8"
+            >
+              <div className="flex min-w-0 items-baseline gap-4 sm:gap-6">
+                <span className="font-mono text-xs font-semibold tracking-[0.16em] text-[#0038FF]">
+                  {item.num}
+                </span>
+                <span className="font-display text-[clamp(1.2rem,3.6vw,2.65rem)] leading-[1.02] font-extrabold tracking-tight text-[#0D0E12] uppercase transition-colors group-hover:text-[#0038FF]">
+                  {item.title}
+                </span>
               </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0D0E12] text-white transition-colors group-hover:bg-[#0038FF]">
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-            </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-3.5 font-mono text-[9.5px] tracking-[0.14em] text-[#505562] uppercase">
-              <span>CASE STUDIES · WEBGPU · LIDAR · BLUEPRINTS</span>
-              <span className="font-semibold text-[#0038FF]">OPEN /WORKS ↗</span>
-            </div>
-          </Link>
-
-          <Link
-            href="/gallery"
-            className="stagger-item group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-black/12 bg-white/88 p-5 shadow-[0_12px_30px_-16px_rgba(13,14,18,0.12)] transition-[transform,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-[#0038FF]/50 hover:shadow-[0_22px_44px_-16px_rgba(0,56,255,0.18)] sm:p-7"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-semibold tracking-[0.18em] text-[#0038FF] uppercase sm:text-[10px]">
-                  <Camera className="h-3.5 w-3.5" />
-                  <span>ROUTE /GALLERY · PHOTOGRAPHY JOURNAL</span>
-                </p>
-                <h3 className="mt-2.5 font-display text-xl font-extrabold tracking-tight text-[#0D0E12] uppercase transition-colors group-hover:text-[#0038FF] sm:text-2xl">
-                  EDITORIAL PHOTO GALLERY
-                </h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#4B505E] sm:text-sm">
-                  Personal asymmetric bento photography archive — street walks,
-                  raw concrete geometry, coastal light, and stage moments with
-                  full-frame lightbox.
-                </p>
+              <div className="flex shrink-0 items-center justify-between gap-4 pl-8 sm:justify-end sm:pl-0">
+                <span className="font-mono text-[10px] tracking-[0.16em] text-[#505562] uppercase">
+                  {item.meta}
+                </span>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-[#0D0E12] transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-[#0038FF]" />
               </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0D0E12] text-white transition-colors group-hover:bg-[#0038FF]">
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-3.5 font-mono text-[9.5px] tracking-[0.14em] text-[#505562] uppercase">
-              <span>BENTO GRID · MOOD FILTERS · AVIF/WEBP</span>
-              <span className="font-semibold text-[#0038FF]">OPEN /GALLERY ↗</span>
-            </div>
-          </Link>
+            </Link>
+          ))}
         </div>
 
-        {/* Live GitHub Contributions & Auto-Synced Public Repos (lazy-loaded near viewport) */}
+        {/* Live GitHub Contributions & Compact Public Repos */}
         <LazyGitHubWorksPanel embedded />
       </div>
     </section>

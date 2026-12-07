@@ -185,17 +185,17 @@ export function HeroSection() {
         )}
       </div>
 
-      {/* Top Status & Location Strip */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 font-mono text-[9px] tracking-[0.12em] text-[#505562] uppercase sm:text-[10px] sm:tracking-[0.18em]">
-        <span className="hero-top-item glass-pill-light inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[#0D0E12] sm:gap-2 sm:px-3 sm:py-1.5">
+      {/* Top Minimal Status & Location Strip */}
+      <div className="relative z-10 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 font-mono text-[9.5px] tracking-[0.16em] text-[#505562] uppercase sm:text-[10px]">
+        <span className="hero-top-item inline-flex items-center gap-2 text-[#0D0E12]">
           <span
-            className="status-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[#0038FF] sm:h-2 sm:w-2"
+            className="status-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[#0038FF]"
             aria-hidden="true"
           />
-          <span className="text-trim truncate">{PORTFOLIO_PROFILE.availability}</span>
+          <span>AVAILABLE FOR WORK</span>
         </span>
-        <span className="hero-top-item glass-pill-light hidden items-center rounded-full px-3 py-1.5 text-[#3A3F4B] sm:inline-flex">
-          <span className="text-trim">{PORTFOLIO_PROFILE.location}</span>
+        <span className="hero-top-item hidden text-[#505562] sm:inline">
+          MAKASSAR, ID
         </span>
       </div>
 
@@ -258,39 +258,32 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Bottom Clean Frosted Glass Telemetry Dock */}
+      {/* Bottom Compact Frosted Glass Dock */}
       <div className="hero-dock relative z-10 mx-auto w-full max-w-[1440px] pt-2">
-        <div className="glass-vellum flex flex-col justify-between gap-3.5 rounded-2xl p-3.5 sm:gap-4 sm:px-6 sm:py-4 lg:flex-row lg:items-center">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-mono text-[9px] font-semibold tracking-[0.14em] text-[#0038FF] uppercase sm:text-[10px] sm:tracking-[0.2em]">
-              00 // {PORTFOLIO_PROFILE.fullName} — {PORTFOLIO_PROFILE.tagline}
-            </p>
-            <p className="max-w-2xl text-[13px] font-medium leading-snug text-[#0D0E12] sm:text-base">
-              Hi, I&apos;m {PORTFOLIO_PROFILE.fullName} — a{" "}
-              <span className="font-bold text-[#0038FF]">Civil Engineering</span>{" "}
-              student &amp;{" "}
-              <span className="font-bold text-[#0D0E12] underline decoration-[#0038FF]/60 decoration-2 underline-offset-4">
-                Software Developer
-              </span>{" "}
-              uniting structural design, full-stack engineering, and interactive 3D web craft.
-            </p>
-          </div>
+        <div className="glass-vellum flex flex-col justify-between gap-3 rounded-2xl px-4 py-3 sm:flex-row sm:items-center sm:px-6 sm:py-3.5">
+          <p className="min-w-0 text-[13px] font-medium leading-snug text-[#0D0E12] sm:text-[15px]">
+            <span className="font-bold">{PORTFOLIO_PROFILE.fullName}</span>
+            <span className="mx-2 text-black/25" aria-hidden="true">—</span>
+            <span className="font-semibold text-[#0038FF]">Civil Engineering</span>
+            <span className="text-[#4B505E]"> × </span>
+            <span className="font-semibold text-[#0D0E12]">Full-Stack &amp; 3D Software</span>
+          </p>
 
-          <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
+          <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center sm:gap-2.5">
             <Link
               href="/works"
-              className="group inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0D0E12] px-2.5 py-2 whitespace-nowrap font-mono text-[9.5px] font-semibold tracking-[0.08em] text-white uppercase transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#0038FF] active:scale-[0.98] min-[380px]:text-[10px] min-[380px]:tracking-[0.12em] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[11px] sm:tracking-[0.16em]"
+              className="group inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0D0E12] px-3 py-2 whitespace-nowrap font-mono text-[10px] font-semibold tracking-[0.14em] text-white uppercase transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-[#0038FF] active:scale-[0.98] sm:px-4 sm:py-2.5 sm:text-[11px]"
             >
-              <span className="text-trim">SELECTED WORKS</span>
-              <ArrowUpRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-3.5 sm:w-3.5" />
+              <span className="text-trim">WORKS</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
 
             <Link
               href="/gallery"
-              className="glass-cobalt group inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 whitespace-nowrap font-mono text-[9.5px] font-semibold tracking-[0.08em] text-[#0038FF] uppercase transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 hover:bg-[#0038FF] hover:text-white active:scale-[0.98] min-[380px]:text-[10px] min-[380px]:tracking-[0.12em] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[11px] sm:tracking-[0.16em]"
+              className="glass-cobalt group inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 whitespace-nowrap font-mono text-[10px] font-semibold tracking-[0.14em] text-[#0038FF] uppercase transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 hover:bg-[#0038FF] hover:text-white active:scale-[0.98] sm:px-4 sm:py-2.5 sm:text-[11px]"
             >
-              <span className="text-trim">PHOTO GALLERY</span>
-              <ArrowUpRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-3.5 sm:w-3.5" />
+              <span className="text-trim">GALLERY</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
         </div>

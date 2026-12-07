@@ -107,6 +107,7 @@ async function fetchContributionsFromGitHubHtml(
           Accept: "text/html",
         },
         next: { revalidate: 1800 },
+        signal: AbortSignal.timeout(6000),
       }
     );
     if (!res.ok) return null;
