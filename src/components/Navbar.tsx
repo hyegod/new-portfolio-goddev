@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Bot, Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { PORTFOLIO_PROFILE } from "@/data/portfolio";
+import {
+  getBotsControlSnapshot,
+  subscribeBotsControl,
+  toggleBotsEnabled,
+} from "@/lib/gpuCoordinator";
 
 const NAV_LINKS = [
   { id: "about", label: "ABOUT", homeHref: "#about", subHref: "/#about" },
@@ -22,6 +27,11 @@ export function Navbar() {
   const [activeSection, setActiveSection] = useState<string>("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [clockText, setClockText] = useState("LOCAL");
+  const { supported: botsSupported, enabled: botsEnabled } = useSyncExternalStore(
+    subscribeBotsControl,
+    getBotsControlSnapshot,
+    getBotsControlSnapshot
+  );
 
   useEffect(() => {
     const onScroll = () => {
@@ -216,9 +226,44 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Right: Local Clock + Spring Tactile Contact CTA + Mobile Toggle */}
-          <div className="flex shrink-0 items-center justify-end justify-self-end gap-2 min-[380px]:gap-3 sm:gap-4">
-            <span className="hidden items-center gap-1.5 whitespace-nowrap font-mono text-[10px] tracking-[0.14em] text-[#505562] tabular-nums md:inline-flex">
+          {/* Right: Integrated Bots Toggle + Local Clock + Contact CTA + Mobile Toggle */}
+          <div className="flex shrink-0 items-center justify-end justify-self-end gap-2 min-[380px]:gap-2.5 sm:gap-3">
+            {botsSupported && (
+              <button
+                type="button"
+                onClick={toggleBotsEnabled}
+                aria-pressed={botsEnabled}
+                title={
+                  botsEnabled
+                    ? "Hide roaming quadruped bots (hover to see name, click to interact)"
+                    : "Show roaming quadruped bots"
+                }
+                className={`hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 whitespace-nowrap font-mono text-[9.5px] font-semibold tracking-[0.14em] uppercase transition-colors sm:inline-flex ${
+                  botsEnabled
+                    ? "border-[#0038FF]/30 bg-[#0038FF]/8 text-[#0D0E12] hover:border-[#0038FF] hover:text-[#0038FF]"
+                    : "border-black/12 bg-white/55 text-[#505562] hover:border-[#0038FF] hover:text-[#0D0E12]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                    botsEnabled ? "bg-[#0038FF]" : "bg-black/25"
+                  }`}
+                  aria-hidden="true"
+                />
+                <Bot className="h-3 w-3 shrink-0" />
+                <span className="text-trim">
+                  {botsEnabled ? "BOTS · ON" : "BOTS · OFF"}
+                </span>
+              </button>
+            )}
+
+            <span
+              className={`hidden items-center gap-1.5 whitespace-nowrap font-mono text-[10px] tracking-[0.14em] text-[#505562] tabular-nums ${
+                botsSupported
+                  ? "md:inline-flex lg:hidden xl:inline-flex"
+                  : "md:inline-flex"
+              }`}
+            >
               <span
                 className="status-dot h-1.5 w-1.5 rounded-full bg-[#0038FF]"
                 aria-hidden="true"
@@ -295,6 +340,27 @@ export function Navbar() {
                 <span>CONTACT</span>
                 <span className="font-mono text-xs text-[#0038FF]">05</span>
               </a>
+              {botsSupported && (
+                <button
+                  type="button"
+                  onClick={toggleBotsEnabled}
+                  aria-pressed={botsEnabled}
+                  className="mt-1 flex items-center justify-between rounded-lg border border-black/12 bg-white/60 px-3 py-2 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#0D0E12] uppercase sm:hidden"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        botsEnabled ? "bg-[#0038FF]" : "bg-black/25"
+                      }`}
+                    />
+                    <Bot className="h-3.5 w-3.5" />
+                    <span>ROAMING BOTS</span>
+                  </span>
+                  <span className="text-[#0038FF]">
+                    {botsEnabled ? "ON" : "OFF"}
+                  </span>
+                </button>
+              )}
             </nav>
           </motion.div>
         )}

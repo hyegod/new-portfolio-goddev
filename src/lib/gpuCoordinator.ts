@@ -94,6 +94,63 @@ export function onMasterFrame(listener: (nowMs: number) => void): () => void {
   };
 }
 
+const BOTS_STORAGE_KEY = "goddev-roaming-bots";
+
+export interface BotsControlSnapshot {
+  readonly supported: boolean;
+  readonly enabled: boolean;
+}
+
+let botsSnapshot: BotsControlSnapshot = {
+  supported: false,
+  enabled: true,
+};
+const botsControlListeners = new Set<() => void>();
+
+function notifyBotsControl(): void {
+  botsControlListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch {
+      // Ignore subscriber error
+    }
+  });
+}
+
+export function getBotsControlSnapshot(): BotsControlSnapshot {
+  return botsSnapshot;
+}
+
+export function setBotsSupported(supported: boolean): void {
+  if (botsSnapshot.supported === supported) return;
+  botsSnapshot = { ...botsSnapshot, supported };
+  notifyBotsControl();
+}
+
+export function setBotsEnabled(enabled: boolean): void {
+  if (botsSnapshot.enabled === enabled) return;
+  botsSnapshot = { ...botsSnapshot, enabled };
+  try {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(BOTS_STORAGE_KEY, enabled ? "on" : "off");
+    }
+  } catch {
+    // Ignore storage error
+  }
+  notifyBotsControl();
+}
+
+export function toggleBotsEnabled(): void {
+  setBotsEnabled(!botsSnapshot.enabled);
+}
+
+export function subscribeBotsControl(listener: () => void): () => void {
+  botsControlListeners.add(listener);
+  return () => {
+    botsControlListeners.delete(listener);
+  };
+}
+
 export type AdaptiveQualityLevel = "high" | "medium" | "low";
 
 export interface AdaptiveQualityMonitorOptions {
